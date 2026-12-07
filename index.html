@@ -63,8 +63,7 @@
          ===================================================================== -->
     <script>
         const MAILKU_CONFIG = {
-            BACKEND_ENDPOINT: 'BACKEND_ENDPOINT: 'https://hgdnkckiyaencgxrlxdu.supabase.co/functions/v1/super-api',
-',
+            BACKEND_ENDPOINT: 'https://hgdnkckiyaencgxrlxdu.supabase.co/functions/v1/super-api',
             DOMAIN: 'nafvystore.my.id',
             POLL_INTERVAL_MS: 4000,
             STORE_URL: 'https://nafvystore.my.id'
@@ -406,27 +405,30 @@
                     method: 'GET',
                     headers: { 'Accept': 'application/json' }
                 });
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const data = await res.json();
+                const data = await res.json().catch(() => null);
+                if (!res.ok) {
+                    updateBackendBadge(false, `Error ${res.status}`);
+                    if (data?.message) showToast(data.message, 'warn');
+                    return null;
+                }
                 state.isDemoFallback = false;
                 updateBackendBadge(true);
                 return data;
-            } catch {
-                // shortcut: fallback lokal saat endpoint proxy backend belum dipasang
+            } catch (err) {
                 state.isDemoFallback = true;
-                updateBackendBadge(false);
+                updateBackendBadge(false, 'Gagal Konek');
                 return null;
             }
         }
 
-        function updateBackendBadge(connected) {
+        function updateBackendBadge(connected, labelText = '') {
             const badge = $('backendStatusBadge');
             if (!badge) return;
             if (connected) {
                 badge.textContent = 'Terhubung';
                 badge.className = 'font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-950/60 border border-emerald-600/50 text-emerald-400';
             } else {
-                badge.textContent = 'Mode Pratinjau';
+                badge.textContent = labelText || 'Mode Pratinjau';
                 badge.className = 'font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-amber-950/60 border border-amber-600/50 text-amber-300';
             }
         }
