@@ -1,0 +1,710 @@
+```html
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mailku — mailku.nafvystore.my.id</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        obsidian: '#07090F',
+                        panel: '#0D121D',
+                        elevated: '#131A29',
+                        stroke: '#1D273B',
+                        royal: '#2563EB',
+                        azure: '#3B82F6',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            background-color: #07090F;
+            color: #F1F5F9;
+            overflow-x: hidden;
+        }
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #07090F;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1E293B;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #2563EB;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-royal selection:text-white relative">
+
+    <!-- =====================================================================
+         [KONFIGURASI SUPABASE EDGE FUNCTION - EDIT URL PROJECT SUPABASE ANDA]
+         Ganti <PROJECT-REF> dengan ID project Supabase Anda.
+         API Key sylvatica.cloud ditaruh aman di Supabase Secrets (SYLVATICA_API_KEY).
+         ===================================================================== -->
+    <script>
+        const MAILKU_CONFIG = {
+            BACKEND_ENDPOINT: 'https://<PROJECT-REF>.supabase.co/functions/v1/mailku-proxy',
+            DOMAIN: 'nafvystore.my.id',
+            POLL_INTERVAL_MS: 4000,
+            STORE_URL: 'https://nafvystore.my.id'
+        };
+    </script>
+
+    <!-- Motif Astronot Halus di Latar Belakang -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden z-0" aria-hidden="true">
+        <svg class="absolute -right-6 bottom-20 sm:right-10 sm:bottom-10 w-64 h-64 sm:w-80 sm:h-80 opacity-[0.06]" viewBox="0 0 320 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Orbit Ring -->
+            <ellipse cx="160" cy="165" rx="135" ry="42" transform="rotate(-18 160 165)" stroke="#3B82F6" stroke-width="1.5" stroke-dasharray="6 6"/>
+            <!-- Helmet -->
+            <circle cx="160" cy="108" r="42" stroke="#60A5FA" stroke-width="2.5"/>
+            <rect x="132" y="88" width="56" height="34" rx="17" fill="#1D4ED8" fill-opacity="0.35" stroke="#93C5FD" stroke-width="2"/>
+            <path d="M142 98C148 94 158 94 164 96" stroke="#DBEAFE" stroke-width="2" stroke-linecap="round"/>
+            <!-- Backpack -->
+            <rect x="114" y="146" width="92" height="68" rx="16" stroke="#3B82F6" stroke-width="2"/>
+            <!-- Suit Body -->
+            <rect x="124" y="152" width="72" height="72" rx="20" fill="#0D121D" stroke="#60A5FA" stroke-width="2.5"/>
+            <rect x="144" y="170" width="32" height="22" rx="5" stroke="#3B82F6" stroke-width="1.8"/>
+            <circle cx="152" cy="181" r="2.5" fill="#60A5FA"/>
+            <circle cx="160" cy="181" r="2.5" fill="#3B82F6"/>
+            <circle cx="168" cy="181" r="2.5" fill="#60A5FA"/>
+            <!-- Floating Arms -->
+            <path d="M124 164C102 162 90 144 96 128" stroke="#60A5FA" stroke-width="10" stroke-linecap="round"/>
+            <path d="M196 164C218 168 232 186 224 202" stroke="#60A5FA" stroke-width="10" stroke-linecap="round"/>
+            <!-- Floating Legs -->
+            <path d="M142 224L132 268" stroke="#60A5FA" stroke-width="12" stroke-linecap="round"/>
+            <path d="M178 224L192 264" stroke="#60A5FA" stroke-width="12" stroke-linecap="round"/>
+            <!-- Small Stars -->
+            <circle cx="64" cy="72" r="2" fill="#60A5FA"/>
+            <circle cx="256" cy="84" r="2.5" fill="#3B82F6"/>
+            <circle cx="82" cy="238" r="1.8" fill="#93C5FD"/>
+        </svg>
+    </div>
+
+    <!-- Header Atas -->
+    <header class="sticky top-0 z-30 bg-obsidian/95 border-b border-stroke">
+        <div class="max-w-xl mx-auto px-4 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-royal/15 border border-royal/40 flex items-center justify-center text-azure">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-bold text-base text-white leading-tight tracking-tight">Mailku</h1>
+                    <p class="font-mono text-[11px] text-slate-400">mailku.nafvystore.my.id</p>
+                </div>
+            </div>
+
+            <button onclick="toggleAutoSync()" id="syncBadge" class="px-3 py-1.5 rounded-full bg-panel border border-stroke hover:border-azure/60 flex items-center gap-2 transition">
+                <span id="syncDot" class="w-2 h-2 rounded-full bg-azure"></span>
+                <span id="syncLabel" class="font-mono text-[11px] font-medium text-slate-200">Auto 4d</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="relative z-10 flex-1 max-w-xl w-full mx-auto px-4 pt-5 pb-28">
+
+        <!-- =========================================================
+             TAB 1: HOME (BERANDA)
+             ========================================================= -->
+        <section id="view-home" class="space-y-5">
+
+            <!-- Kartu Utama: Alamat Email Aktif & Generator -->
+            <div class="bg-panel border border-stroke rounded-2xl p-4 sm:p-5 shadow-xl shadow-black/40 space-y-4">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-slate-300">Alamat Email Sementara</span>
+                    <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-royal/15 text-azure border border-royal/30">Tanpa Login</span>
+                </div>
+
+                <!-- Kotak Alamat Aktif + Tombol Salin -->
+                <div class="flex items-center gap-2 bg-obsidian border border-stroke rounded-xl p-1.5 pl-3.5">
+                    <input id="activeEmailInput" type="text" readonly value="memuat@nafvystore.my.id" class="flex-1 min-w-0 bg-transparent font-mono text-sm sm:text-base font-semibold text-white focus:outline-none select-all truncate" aria-label="Alamat email aktif">
+                    <button onclick="copyActiveEmail()" class="px-3.5 py-2 rounded-lg bg-elevated hover:bg-royal text-white text-xs font-semibold transition shrink-0 flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                            <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path>
+                        </svg>
+                        <span>Salin</span>
+                    </button>
+                </div>
+
+                <!-- Input Custom Alias (Domain Tunggal: @nafvystore.my.id) -->
+                <div>
+                    <label for="customAlias" class="block text-xs font-medium text-slate-400 mb-1.5">Nama Email Custom <span class="text-slate-500">(opsional)</span></label>
+                    <div class="flex items-stretch bg-obsidian border border-stroke focus-within:border-azure rounded-xl overflow-hidden transition-colors">
+                        <input id="customAlias" type="text" placeholder="ketik nama atau kosongkan untuk acak..." class="flex-1 min-w-0 bg-transparent px-3.5 py-2.5 font-mono text-sm text-white placeholder-slate-600 focus:outline-none">
+                        <span class="px-3.5 py-2.5 bg-elevated/80 border-l border-stroke font-mono text-xs sm:text-sm text-azure font-medium flex items-center shrink-0 select-none">
+                            @nafvystore.my.id
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Tombol Aksi Utama: Create Account Temp Mail & Refresh Mail -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                    <button onclick="createTempMail()" id="btnCreateMail" class="py-3 px-4 rounded-xl bg-royal hover:bg-blue-700 active:scale-[0.99] text-white font-semibold text-sm transition flex items-center justify-center gap-2 shadow-md shadow-royal/20">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                        </svg>
+                        <span>Create Account Temp Mail</span>
+                    </button>
+
+                    <button onclick="refreshInbox(true)" id="btnRefreshMail" class="py-3 px-4 rounded-xl bg-elevated hover:bg-slate-800 border border-stroke hover:border-azure/50 active:scale-[0.99] text-slate-100 font-semibold text-sm transition flex items-center justify-center gap-2">
+                        <svg id="refreshIcon" class="w-4 h-4 text-azure" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                        <span>Refresh Mail</span>
+                    </button>
+                </div>
+
+                <!-- Tulisan Wajib Dibawah Create Account & Refresh Mail -->
+                <div class="pt-3.5 border-t border-stroke/80 flex items-center justify-between gap-3">
+                    <p class="text-xs text-slate-400 leading-snug">
+                        Belum mempunyai akun premium? beli di <span class="text-slate-200 font-semibold">nafvystore</span>
+                    </p>
+                    <a href="https://nafvystore.my.id" target="_blank" rel="noopener noreferrer" class="px-3.5 py-1.5 rounded-lg bg-royal/15 hover:bg-royal border border-royal/40 text-azure hover:text-white text-xs font-semibold transition shrink-0">
+                        Buka
+                    </a>
+                </div>
+            </div>
+
+            <!-- Kartu 2: Cek Inbox (Alur: Beranda -> Masukkan Email -> Menampilkan Inbox) -->
+            <div class="bg-panel border border-stroke rounded-2xl p-4 sm:p-5 space-y-3">
+                <div>
+                    <h2 class="text-sm font-bold text-white">Cek Inbox Email</h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Masukkan alamat email untuk langsung membuka kotak masuknya.</p>
+                </div>
+                <form onsubmit="handleCheckInboxForm(event)" class="flex flex-col sm:flex-row gap-2.5">
+                    <input id="lookupEmailInput" type="email" required placeholder="contoh: namamu@nafvystore.my.id" class="flex-1 bg-obsidian border border-stroke focus:border-azure rounded-xl px-3.5 py-2.5 font-mono text-sm text-white placeholder-slate-600 focus:outline-none">
+                    <button type="submit" class="px-4 py-2.5 rounded-xl bg-elevated hover:bg-royal border border-stroke hover:border-royal text-white text-xs font-semibold transition shrink-0">
+                        Tampilkan Inbox
+                    </button>
+                </form>
+            </div>
+
+            <!-- Kartu 3: Bulk Account Generator -->
+            <div class="bg-panel border border-stroke rounded-2xl p-4 sm:p-5 space-y-3.5">
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-sm font-bold text-white">Bulk Account</h2>
+                        <p class="text-xs text-slate-400 mt-0.5">Buat banyak email <span class="font-mono text-slate-300">@nafvystore.my.id</span> sekaligus.</p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <select id="bulkCount" class="bg-obsidian border border-stroke rounded-xl px-3 py-2 font-mono text-xs text-white focus:outline-none focus:border-azure">
+                            <option value="3">3 Akun</option>
+                            <option value="5" selected>5 Akun</option>
+                            <option value="10">10 Akun</option>
+                        </select>
+                        <button onclick="generateBulkAccounts()" id="btnBulkGen" class="px-3.5 py-2 rounded-xl bg-royal hover:bg-blue-700 text-white text-xs font-semibold transition">
+                            Buat Bulk
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Hasil Bulk -->
+                <div id="bulkResultWrapper" class="hidden pt-3 border-t border-stroke space-y-2.5">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="text-slate-400 font-medium">Berhasil dibuat (<span id="bulkTotalLabel" class="text-white">0</span>)</span>
+                        <button onclick="copyAllBulk()" class="text-azure hover:underline font-semibold">Salin Semua</button>
+                    </div>
+                    <div id="bulkListContainer" class="max-h-52 overflow-y-auto divide-y divide-stroke rounded-xl border border-stroke bg-obsidian"></div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- =========================================================
+             TAB 2: INBOX (KOTAK MASUK SECEPAT KILAT)
+             ========================================================= -->
+        <section id="view-inbox" class="hidden space-y-4">
+            <div class="bg-panel border border-stroke rounded-2xl p-4 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <span class="text-[11px] font-medium text-slate-400 block">Kotak Masuk untuk</span>
+                    <p id="inboxHeaderEmail" class="font-mono text-sm font-semibold text-azure truncate mt-0.5">memuat@nafvystore.my.id</p>
+                </div>
+                <button onclick="refreshInbox(true)" class="px-3.5 py-2 rounded-xl bg-royal hover:bg-blue-700 text-white text-xs font-semibold transition shrink-0 flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                    <span>Refresh</span>
+                </button>
+            </div>
+
+            <div id="inboxListContainer" class="bg-panel border border-stroke rounded-2xl divide-y divide-stroke overflow-hidden">
+                <!-- Pesan masuk dirender di sini -->
+            </div>
+        </section>
+
+        <!-- =========================================================
+             TAB 3: SAYA (RIWAYAT AKUN & PENGATURAN)
+             ========================================================= -->
+        <section id="view-saya" class="hidden space-y-5">
+            <div class="bg-panel border border-stroke rounded-2xl overflow-hidden">
+                <div class="px-4 py-3.5 border-b border-stroke flex items-center justify-between">
+                    <div>
+                        <h2 class="text-sm font-bold text-white">Akun Sesi Ini</h2>
+                        <p class="text-[11px] text-slate-400">Ketuk alamat untuk membuka inbox-nya</p>
+                    </div>
+                    <button onclick="clearSessionAccounts()" class="text-xs font-semibold text-rose-400 hover:text-rose-300">Bersihkan</button>
+                </div>
+                <div id="savedAccountsList" class="divide-y divide-stroke">
+                    <!-- Daftar akun sesi -->
+                </div>
+            </div>
+
+            <div class="bg-panel border border-stroke rounded-2xl p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-white">Status Koneksi Server</span>
+                    <span id="backendStatusBadge" class="font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-obsidian border border-stroke text-slate-400">Menunggu</span>
+                </div>
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    API Key <span class="font-mono text-slate-200">sylvatica.cloud</span> disimpan aman pada Supabase Edge Function Secrets (<span class="font-mono text-azure">SYLVATICA_API_KEY</span>) agar tidak terekspos ke publik maupun AI.
+                </p>
+                <div class="pt-3 border-t border-stroke flex items-center justify-between text-xs">
+                    <span class="text-slate-400">Belum mempunyai akun premium?</span>
+                    <a href="https://nafvystore.my.id" target="_blank" rel="noopener noreferrer" class="font-semibold text-azure hover:underline">Buka nafvystore.my.id →</a>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modal Baca Pesan -->
+    <div id="readerModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-panel border border-stroke rounded-t-2xl sm:rounded-2xl w-full max-w-xl max-h-[88vh] flex flex-col shadow-2xl">
+            <div class="p-4 border-b border-stroke flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <h3 id="modalSubject" class="text-base font-bold text-white truncate">Subjek</h3>
+                    <p id="modalSender" class="font-mono text-xs text-azure mt-0.5 truncate">pengirim@domain.com</p>
+                    <p id="modalDate" class="text-[11px] text-slate-500 mt-0.5">Waktu</p>
+                </div>
+                <button onclick="closeReaderModal()" class="px-3 py-1.5 rounded-lg bg-elevated hover:bg-slate-700 text-xs font-semibold text-slate-200 shrink-0">
+                    Tutup
+                </button>
+            </div>
+            <div id="modalBody" class="p-4 sm:p-5 overflow-y-auto text-sm text-slate-200 leading-relaxed flex-1 bg-obsidian rounded-b-2xl">
+                <!-- Isi email -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Notifikasi Toast -->
+    <div id="toastContainer" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-full max-w-sm px-4"></div>
+
+    <!-- Bottom Navigation Bar Mobile (Home, Inbox, Saya) -->
+    <nav class="fixed bottom-0 inset-x-0 z-40 bg-panel/95 border-t border-stroke">
+        <div class="max-w-xl mx-auto grid grid-cols-3 h-16">
+            <button onclick="switchTab('home')" id="nav-home" class="flex flex-col items-center justify-center gap-1 text-azure transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+                </svg>
+                <span class="text-[11px] font-semibold">Home</span>
+            </button>
+
+            <button onclick="switchTab('inbox')" id="nav-inbox" class="relative flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition">
+                <div class="relative">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/>
+                    </svg>
+                    <span id="inboxBadgeCount" class="hidden absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-royal text-white text-[10px] font-bold flex items-center justify-center">0</span>
+                </div>
+                <span class="text-[11px] font-semibold">Inbox</span>
+            </button>
+
+            <button onclick="switchTab('saya')" id="nav-saya" class="flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                </svg>
+                <span class="text-[11px] font-semibold">Saya</span>
+            </button>
+        </div>
+    </nav>
+
+    <script>
+        const state = {
+            currentTab: 'home',
+            activeEmail: '',
+            accounts: [],
+            messages: [],
+            autoSync: true,
+            pollTimer: null,
+            isDemoFallback: false
+        };
+
+        const $ = (id) => document.getElementById(id);
+
+        function showToast(msg, type = 'info') {
+            const style = type === 'warn'
+                ? 'bg-amber-950/95 border-amber-500/60 text-amber-200'
+                : 'bg-elevated/95 border-azure/50 text-white';
+            const el = document.createElement('div');
+            el.className = `px-4 py-2 rounded-full border ${style} text-xs font-medium shadow-lg transition-opacity duration-200`;
+            el.textContent = msg;
+            $('toastContainer').appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                setTimeout(() => el.remove(), 200);
+            }, 2400);
+        }
+
+        function copyText(text, label = 'Disalin') {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(label, 'info');
+            } catch {
+                showToast('Gagal menyalin teks', 'warn');
+            }
+            document.body.removeChild(ta);
+        }
+
+        function copyActiveEmail() {
+            if (state.activeEmail) copyText(state.activeEmail, `Disalin: ${state.activeEmail}`);
+        }
+
+        function randomAlias(len = 8) {
+            const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+            let out = '';
+            for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
+            return out;
+        }
+
+        async function callMailApi(params) {
+            const url = new URL(MAILKU_CONFIG.BACKEND_ENDPOINT, window.location.origin);
+            Object.entries(params).forEach(([k, v]) => {
+                if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, v);
+            });
+
+            try {
+                const res = await fetch(url.toString(), {
+                    method: 'GET',
+                    headers: { 'Accept': 'application/json' }
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                state.isDemoFallback = false;
+                updateBackendBadge(true);
+                return data;
+            } catch {
+                // shortcut: fallback lokal saat endpoint proxy backend belum dipasang
+                state.isDemoFallback = true;
+                updateBackendBadge(false);
+                return null;
+            }
+        }
+
+        function updateBackendBadge(connected) {
+            const badge = $('backendStatusBadge');
+            if (!badge) return;
+            if (connected) {
+                badge.textContent = 'Terhubung';
+                badge.className = 'font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-950/60 border border-emerald-600/50 text-emerald-400';
+            } else {
+                badge.textContent = 'Mode Pratinjau';
+                badge.className = 'font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-amber-950/60 border border-amber-600/50 text-amber-300';
+            }
+        }
+
+        function setActiveEmail(email, switchToInbox = false) {
+            state.activeEmail = email.toLowerCase().trim();
+            $('activeEmailInput').value = state.activeEmail;
+            $('inboxHeaderEmail').textContent = state.activeEmail;
+
+            if (!state.accounts.some(a => a.email === state.activeEmail)) {
+                state.accounts.unshift({
+                    email: state.activeEmail,
+                    time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+                });
+            }
+            renderSavedAccounts();
+            refreshInbox(false);
+
+            if (switchToInbox) switchTab('inbox');
+        }
+
+        async function createTempMail(customAliasOverride = null, silent = false) {
+            const rawAlias = (customAliasOverride ?? $('customAlias').value).trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+            const alias = rawAlias || randomAlias(8);
+            const domain = MAILKU_CONFIG.DOMAIN;
+
+            const btn = $('btnCreateMail');
+            if (!silent && btn) btn.disabled = true;
+
+            const data = await callMailApi({ action: 'create', alias, domain });
+
+            if (!silent && btn) btn.disabled = false;
+
+            const createdEmail = data?.email || data?.data?.email || `${alias}@${domain}`;
+            if (!customAliasOverride) $('customAlias').value = '';
+            setActiveEmail(createdEmail, false);
+
+            if (!silent) showToast(`Email baru: ${createdEmail}`);
+            return createdEmail;
+        }
+
+        async function generateBulkAccounts() {
+            const count = parseInt($('bulkCount').value, 10) || 5;
+            const domain = MAILKU_CONFIG.DOMAIN;
+            const btn = $('btnBulkGen');
+            btn.disabled = true;
+            btn.textContent = 'Memproses...';
+
+            const created = [];
+            for (let i = 0; i < count; i++) {
+                const alias = randomAlias(8);
+                const data = await callMailApi({ action: 'create', alias, domain });
+                const email = data?.email || data?.data?.email || `${alias}@${domain}`;
+                created.push(email);
+                if (!state.accounts.some(a => a.email === email)) {
+                    state.accounts.unshift({
+                        email,
+                        time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+                    });
+                }
+            }
+
+            btn.disabled = false;
+            btn.textContent = 'Buat Bulk';
+
+            renderBulkResults(created);
+            renderSavedAccounts();
+            showToast(`${created.length} akun berhasil dibuat`);
+        }
+
+        function renderBulkResults(emails) {
+            $('bulkResultWrapper').classList.remove('hidden');
+            $('bulkTotalLabel').textContent = emails.length;
+            $('bulkListContainer').innerHTML = emails.map(email => `
+                <div class="flex items-center justify-between px-3.5 py-2.5 text-xs">
+                    <span class="font-mono text-slate-200 truncate mr-2">${email}</span>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button onclick="copyText('${email}', 'Disalin')" class="px-2.5 py-1 rounded-md bg-elevated hover:bg-slate-700 text-slate-200 font-medium">Salin</button>
+                        <button onclick="setActiveEmail('${email}', true)" class="px-2.5 py-1 rounded-md bg-royal hover:bg-blue-700 text-white font-medium">Inbox</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function copyAllBulk() {
+            const items = Array.from($('bulkListContainer').querySelectorAll('span.font-mono')).map(el => el.textContent);
+            if (items.length) copyText(items.join('\n'), `${items.length} email disalin`);
+        }
+
+        function handleCheckInboxForm(e) {
+            e.preventDefault();
+            const val = $('lookupEmailInput').value.trim().toLowerCase();
+            if (!val || !val.includes('@')) {
+                showToast('Masukkan alamat email yang valid', 'warn');
+                return;
+            }
+            setActiveEmail(val, true);
+            showToast(`Membuka inbox ${val}`);
+        }
+
+        async function refreshInbox(manual = false) {
+            if (!state.activeEmail) return;
+            const icon = $('refreshIcon');
+            if (manual && icon) icon.classList.add('animate-spin');
+
+            const data = await callMailApi({ action: 'inbox', email: state.activeEmail });
+
+            if (manual && icon) setTimeout(() => icon.classList.remove('animate-spin'), 450);
+
+            let list = [];
+            if (data) {
+                list = Array.isArray(data) ? data : (data.messages || data.data || data.inbox || []);
+            } else if (state.isDemoFallback) {
+                list = [{
+                    id: 'sys-01',
+                    from: 'noreply@nafvystore.my.id',
+                    subject: 'Mailku Siap Digunakan — Menunggu Pesan Masuk',
+                    date: 'Baru saja',
+                    body: `Halo,\n\nAlamat sementara Anda (${state.activeEmail}) sudah aktif dan siap menerima OTP maupun email masuk secepat kilat.\n\nCatatan: Hubungkan backend proxy pada MAILKU_CONFIG.BACKEND_ENDPOINT untuk menerima email langsung dari API sylvatica.cloud.`
+                }];
+            }
+
+            state.messages = list;
+            renderInbox();
+            if (manual) showToast('Kotak masuk diperbarui');
+        }
+
+        function renderInbox() {
+            const container = $('inboxListContainer');
+            const badge = $('inboxBadgeCount');
+            const count = state.messages.length;
+
+            if (count > 0) {
+                badge.textContent = count;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+
+            if (count === 0) {
+                container.innerHTML = `
+                    <div class="p-10 text-center space-y-1.5">
+                        <p class="text-sm font-semibold text-slate-300">Belum ada email masuk</p>
+                        <p class="text-xs text-slate-500">Inbox diperiksa otomatis setiap 4 detik.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = state.messages.map((m, idx) => {
+                const sender = escapeHtml(m.from || m.sender || 'Pengirim Tidak Diketahui');
+                const subject = escapeHtml(m.subject || '(Tanpa Subjek)');
+                const date = escapeHtml(m.date || m.created_at || m.time || 'Baru saja');
+                const msgId = escapeHtml(String(m.id || m.messageId || idx));
+
+                return `
+                    <button onclick="openMessage('${msgId}', ${idx})" class="w-full text-left p-4 hover:bg-elevated/60 transition block group">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <span class="font-mono text-xs text-azure font-medium truncate">${sender}</span>
+                            <span class="text-[11px] text-slate-500 shrink-0">${date}</span>
+                        </div>
+                        <p class="text-sm font-semibold text-white group-hover:text-azure truncate">${subject}</p>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        async function openMessage(messageId, idx) {
+            const fallbackMsg = state.messages[idx] || {};
+            $('modalSubject').textContent = fallbackMsg.subject || 'Memuat pesan...';
+            $('modalSender').textContent = fallbackMsg.from || fallbackMsg.sender || '';
+            $('modalDate').textContent = fallbackMsg.date || fallbackMsg.created_at || '';
+            $('modalBody').innerHTML = '<p class="text-xs text-slate-400">Memuat isi pesan...</p>';
+            $('readerModal').classList.remove('hidden');
+
+            const data = await callMailApi({
+                action: 'read',
+                email: state.activeEmail,
+                messageId: messageId
+            });
+
+            const detail = data?.data || data || fallbackMsg;
+            const htmlBody = detail.html || detail.body_html;
+            const textBody = detail.body || detail.text || detail.content || fallbackMsg.body || '(Tidak ada isi pesan)';
+
+            if (htmlBody) {
+                const iframe = document.createElement('iframe');
+                iframe.sandbox = 'allow-same-origin';
+                iframe.className = 'w-full min-h-[260px] rounded-xl bg-white';
+                $('modalBody').innerHTML = '';
+                $('modalBody').appendChild(iframe);
+                iframe.contentDocument.open();
+                iframe.contentDocument.write(htmlBody);
+                iframe.contentDocument.close();
+            } else {
+                $('modalBody').innerHTML = `<pre class="whitespace-pre-wrap font-sans text-sm text-slate-200 leading-relaxed">${escapeHtml(textBody)}</pre>`;
+            }
+        }
+
+        function closeReaderModal() {
+            $('readerModal').classList.add('hidden');
+        }
+
+        function renderSavedAccounts() {
+            const container = $('savedAccountsList');
+            if (!state.accounts.length) {
+                container.innerHTML = '<p class="p-4 text-xs text-slate-500">Belum ada riwayat akun.</p>';
+                return;
+            }
+            container.innerHTML = state.accounts.map(acc => {
+                const isCurrent = acc.email === state.activeEmail;
+                return `
+                    <div class="flex items-center justify-between p-3.5 ${isCurrent ? 'bg-obsidian/70' : ''}">
+                        <button onclick="setActiveEmail('${acc.email}', true)" class="text-left min-w-0 flex-1 mr-2">
+                            <p class="font-mono text-xs sm:text-sm ${isCurrent ? 'text-azure font-semibold' : 'text-slate-200'} truncate">${acc.email}</p>
+                            <span class="text-[11px] text-slate-500">${acc.time} ${isCurrent ? '• Sedang Aktif' : ''}</span>
+                        </button>
+                        <button onclick="copyText('${acc.email}', 'Disalin')" class="px-3 py-1.5 rounded-lg bg-elevated hover:bg-slate-700 text-xs font-medium text-slate-200 shrink-0">
+                            Salin
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function clearSessionAccounts() {
+            state.accounts = state.activeEmail ? [{ email: state.activeEmail, time: 'Aktif' }] : [];
+            renderSavedAccounts();
+            showToast('Riwayat sesi dibersihkan');
+        }
+
+        function switchTab(tab) {
+            state.currentTab = tab;
+            ['home', 'inbox', 'saya'].forEach(t => {
+                const view = $(`view-${t}`);
+                const nav = $(`nav-${t}`);
+                if (t === tab) {
+                    view.classList.remove('hidden');
+                    nav.classList.remove('text-slate-400');
+                    nav.classList.add('text-azure');
+                } else {
+                    view.classList.add('hidden');
+                    nav.classList.add('text-slate-400');
+                    nav.classList.remove('text-azure');
+                }
+            });
+            if (tab === 'inbox') refreshInbox(false);
+        }
+
+        function toggleAutoSync() {
+            state.autoSync = !state.autoSync;
+            const dot = $('syncDot');
+            const label = $('syncLabel');
+            if (state.autoSync) {
+                dot.className = 'w-2 h-2 rounded-full bg-azure';
+                label.textContent = 'Auto 4d';
+                showToast('Sinkronisasi otomatis aktif');
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-slate-600';
+                label.textContent = 'Dijeda';
+                showToast('Sinkronisasi otomatis dijeda', 'warn');
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            await createTempMail(null, true);
+
+            state.pollTimer = setInterval(() => {
+                if (state.autoSync && !document.hidden) refreshInbox(false);
+            }, MAILKU_CONFIG.POLL_INTERVAL_MS);
+        });
+    </script>
+</body>
+</html>
+```
