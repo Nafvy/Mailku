@@ -57,11 +57,20 @@
 </head>
 <body class="min-h-screen flex flex-col selection:bg-azure/30 selection:text-azure">
 
-    <!-- KONFIGURASI BACKEND SUPABASE EDGE FUNCTION -->
+    <!-- KONFIGURASI BACKEND SUPABASE EDGE FUNCTION & DOMAIN AKTIF SYLVATICA -->
     <script>
         const MAILKU_CONFIG = {
             BACKEND_ENDPOINT: 'https://hgdnkckiyaencgxrlxdu.supabase.co/functions/v1/super-api',
-            DOMAIN: 'nafvystore.my.id',
+            DOMAINS: [
+                'bwmyga.com',
+                'ruutukf.com',
+                'gmeenramy.com',
+                'olipii.com',
+                'ooynib.com',
+                'tarpany.com',
+                'ripelane.com'
+            ],
+            DEFAULT_DOMAIN: 'bwmyga.com',
             POLL_INTERVAL_MS: 30000,
             STORE_URL: 'https://nafvystore.my.id'
         };
@@ -118,7 +127,7 @@
                 </div>
 
                 <div class="flex items-center gap-2 bg-canvas border border-stroke rounded-xl px-3.5 py-3">
-                    <span id="activeEmailDisplay" class="font-mono text-sm sm:text-[15px] font-semibold text-azure truncate flex-1 select-all">memuat@nafvystore.my.id</span>
+                    <span id="activeEmailDisplay" class="font-mono text-sm sm:text-[15px] font-semibold text-azure truncate flex-1 select-all">memuat@bwmyga.com</span>
                     <button onclick="copyActiveEmail()" class="shrink-0 px-3 py-1.5 rounded-lg bg-panel hover:bg-panelHover border border-stroke text-xs font-semibold text-slate-200 flex items-center gap-1.5 active:scale-95 transition">
                         <svg class="w-3.5 h-3.5 text-azure" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
@@ -154,10 +163,18 @@
 
                 <div class="space-y-3">
                     <div>
-                        <label for="customAliasInput" class="block text-xs font-medium text-slate-300 mb-1.5">Nama Pengguna (Opsional)</label>
+                        <label for="customAliasInput" class="block text-xs font-medium text-slate-300 mb-1.5">Nama Pengguna & Domain</label>
                         <div class="flex items-stretch bg-canvas border border-stroke focus-within:border-azure rounded-xl overflow-hidden transition">
                             <input id="customAliasInput" type="text" inputmode="email" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="contoh: nafvy01" class="flex-1 min-w-0 bg-transparent px-3.5 py-3 text-sm font-mono text-slate-100 placeholder:text-slate-500 focus:outline-none" />
-                            <span class="px-3 flex items-center bg-panel/60 border-l border-stroke font-mono text-xs text-slate-400 select-none">@nafvystore.my.id</span>
+                            <select id="domainSelect" aria-label="Pilih Domain" class="px-2.5 bg-panel/80 border-l border-stroke font-mono text-xs text-azure font-semibold focus:outline-none cursor-pointer">
+                                <option value="bwmyga.com">@bwmyga.com</option>
+                                <option value="ruutukf.com">@ruutukf.com</option>
+                                <option value="gmeenramy.com">@gmeenramy.com</option>
+                                <option value="olipii.com">@olipii.com</option>
+                                <option value="ooynib.com">@ooynib.com</option>
+                                <option value="tarpany.com">@tarpany.com</option>
+                                <option value="ripelane.com">@ripelane.com</option>
+                            </select>
                         </div>
                     </div>
 
@@ -204,7 +221,7 @@
             <div class="bg-panel border border-stroke rounded-2xl p-3.5 flex items-center justify-between gap-2">
                 <div class="min-w-0">
                     <p class="text-[11px] text-slate-400">Kotak Masuk untuk:</p>
-                    <p id="inboxActiveEmail" class="font-mono text-xs sm:text-sm font-semibold text-azure truncate">memuat@nafvystore.my.id</p>
+                    <p id="inboxActiveEmail" class="font-mono text-xs sm:text-sm font-semibold text-azure truncate">memuat@bwmyga.com</p>
                 </div>
                 <button id="refreshInboxBtn" onclick="refreshInbox(true)" class="shrink-0 px-3 py-2 rounded-xl bg-canvas hover:bg-panelHover border border-stroke text-xs font-semibold text-slate-200 flex items-center gap-1.5 active:scale-95 transition">
                     <svg id="refreshIcon" class="w-3.5 h-3.5 text-azure" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -361,17 +378,21 @@
             return raw.toLowerCase().trim().split('@')[0].replace(/[^a-z0-9._-]/g, '');
         }
 
+        function getSelectedDomain() {
+            return $('domainSelect')?.value || MAILKU_CONFIG.DEFAULT_DOMAIN;
+        }
+
         function saveState() {
             try {
-                localStorage.setItem('mailku_accounts_v1', JSON.stringify(state.accounts));
-                localStorage.setItem('mailku_active_v1', state.activeEmail);
+                localStorage.setItem('mailku_accounts_v2', JSON.stringify(state.accounts));
+                localStorage.setItem('mailku_active_v2', state.activeEmail);
             } catch (_) {}
         }
 
         function loadState() {
             try {
-                const saved = JSON.parse(localStorage.getItem('mailku_accounts_v1') || '[]');
-                const active = localStorage.getItem('mailku_active_v1') || '';
+                const saved = JSON.parse(localStorage.getItem('mailku_accounts_v2') || '[]');
+                const active = localStorage.getItem('mailku_active_v2') || '';
                 if (Array.isArray(saved)) state.accounts = saved;
                 if (active) state.activeEmail = active;
             } catch (_) {}
@@ -431,6 +452,11 @@
                     if (data?.message) showToast(data.message, 'warn');
                     return null;
                 }
+                if (data && data.status === false) {
+                    updateBackendBadge(false, 'Limit Habis');
+                    if (data.message) showToast(data.message, 'warn');
+                    return null;
+                }
                 state.isDemoFallback = false;
                 updateBackendBadge(true);
                 return data;
@@ -472,7 +498,7 @@
             const rawAlias = $('customAliasInput').value;
             const cleanAlias = sanitizeAlias(rawAlias);
             const count = Math.max(1, Math.min(20, parseInt($('bulkCountInput').value || '1', 10)));
-            const domain = MAILKU_CONFIG.DOMAIN;
+            const domain = getSelectedDomain();
 
             const btn = $('createBtn');
             btn.disabled = true;
@@ -486,7 +512,7 @@
                     : randomAlias(8);
 
                 const data = await callMailApi({ action: 'create', alias, domain });
-                const email = data?.email || data?.data?.email || `${alias}@${domain}`;
+                const email = data?.result?.email || data?.email || data?.data?.email || `${alias}@${domain}`;
                 created.push(email);
 
                 if (!state.accounts.some(a => a.email === email)) {
@@ -513,10 +539,10 @@
         }
 
         async function generateRandomSingle() {
-            const domain = MAILKU_CONFIG.DOMAIN;
+            const domain = getSelectedDomain();
             const alias = randomAlias(8);
             const data = await callMailApi({ action: 'create', alias, domain });
-            const email = data?.email || data?.data?.email || `${alias}@${domain}`;
+            const email = data?.result?.email || data?.email || data?.data?.email || `${alias}@${domain}`;
             setActiveEmail(email, false);
             $('bulkResultCard').classList.add('hidden');
             showToast('Alamat acak baru dibuat', 'success');
@@ -577,23 +603,24 @@
 
             let list = [];
             if (data) {
-                list = Array.isArray(data)
-                    ? data
-                    : (data.messages || data.data?.messages || data.data || data.inbox || data.emails || []);
+                const resNode = data.result;
+                if (Array.isArray(resNode)) {
+                    list = resNode;
+                } else if (resNode && typeof resNode === 'object') {
+                    list = resNode.messages || resNode.emails || resNode.inbox || resNode.data || [];
+                } else {
+                    list = Array.isArray(data)
+                        ? data
+                        : (data.messages || data.data?.messages || data.data || data.inbox || data.emails || []);
+                }
                 if (!Array.isArray(list)) list = [];
-            } else if (state.isDemoFallback) {
-                list = [{
-                    id: 'sys-01',
-                    from: 'noreply@nafvystore.my.id',
-                    subject: 'Mailku Siap Digunakan — Menunggu Pesan Masuk',
-                    date: 'Baru saja',
-                    body: `Halo,\n\nAlamat sementara Anda (${state.activeEmail}) sudah aktif dan siap menerima OTP maupun email masuk secepat kilat.\n\nCatatan: Hubungkan backend proxy pada MAILKU_CONFIG.BACKEND_ENDPOINT untuk menerima email langsung dari API sylvatica.cloud.`
-                }];
             }
 
             state.messages = list;
             renderInbox();
-            if (manual && data) showToast('Kotak masuk diperbarui');
+            if (manual && data) {
+                showToast(list.length > 0 ? `${list.length} pesan ditemukan` : 'Belum ada pesan baru');
+            }
         }
 
         function renderInbox() {
@@ -613,9 +640,9 @@
             }
 
             container.innerHTML = state.messages.map((m, idx) => {
-                const sender = escapeHtml(m.from || m.sender || 'Pengirim Tidak Dikenal');
-                const subject = escapeHtml(m.subject || '(Tanpa Subjek)');
-                const date = escapeHtml(m.date || m.created_at || 'Baru saja');
+                const sender = escapeHtml(m.from || m.sender || m.mail_from || 'Pengirim Tidak Dikenal');
+                const subject = escapeHtml(m.subject || m.mail_subject || '(Tanpa Subjek)');
+                const date = escapeHtml(m.date || m.created_at || m.received_at || 'Baru saja');
                 return `
                     <button onclick="openMessage(${idx})" class="w-full text-left p-4 hover:bg-panelHover transition flex items-start justify-between gap-3">
                         <div class="min-w-0 flex-1">
@@ -632,16 +659,18 @@
             const msg = state.messages[idx];
             if (!msg) return;
 
-            $('modalSubject').textContent = msg.subject || '(Tanpa Subjek)';
-            $('modalSender').textContent = msg.from || msg.sender || '-';
-            $('modalDate').textContent = msg.date || msg.created_at || 'Baru saja';
+            $('modalSubject').textContent = msg.subject || msg.mail_subject || '(Tanpa Subjek)';
+            $('modalSender').textContent = msg.from || msg.sender || msg.mail_from || '-';
+            $('modalDate').textContent = msg.date || msg.created_at || msg.received_at || 'Baru saja';
 
-            let bodyText = msg.body || msg.text || msg.html || '';
-            if (!bodyText && msg.id) {
+            let bodyText = msg.body_text || msg.body || msg.text || msg.body_html || msg.html || '';
+            const msgId = msg.id || msg.messageId || msg.message_id;
+            if (!bodyText && msgId) {
                 $('modalBody').textContent = 'Memuat isi pesan...';
                 $('messageModal').classList.remove('hidden');
-                const detail = await callMailApi({ action: 'read', email: state.activeEmail, messageId: msg.id });
-                bodyText = detail?.body || detail?.text || detail?.data?.body || '(Isi pesan kosong)';
+                const detail = await callMailApi({ action: 'read', email: state.activeEmail, messageId: msgId });
+                const d = detail?.result || detail?.data || detail || {};
+                bodyText = typeof d === 'string' ? d : (d.body_text || d.body || d.text || d.html || '(Isi pesan kosong)');
             }
 
             const plainText = stripHtml(bodyText);
@@ -726,10 +755,10 @@
 
         window.addEventListener('DOMContentLoaded', () => {
             loadState();
-            if (state.activeEmail) {
+            if (state.activeEmail && !state.activeEmail.endsWith('@nafvystore.my.id')) {
                 setActiveEmail(state.activeEmail, false);
             } else {
-                const initialEmail = `${randomAlias(8)}@${MAILKU_CONFIG.DOMAIN}`;
+                const initialEmail = `${randomAlias(8)}@${MAILKU_CONFIG.DEFAULT_DOMAIN}`;
                 setActiveEmail(initialEmail, false);
             }
             state.pollTimer = setInterval(() => {
