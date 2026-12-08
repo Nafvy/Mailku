@@ -2,15 +2,15 @@
 <html lang="id" class="dark">
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
     <title>Mailku — Layanan Email Sementara | nafvystore.my.id</title>
-    <meta name="description" content="Mailku oleh nafvystore.my.id — Buat email sementara kustom, bulk generate, dan terima kode OTP instan tanpa ribet." />
-    <meta name="theme-color" content="#0A0E17" />
+    <meta name="description" content="Mailku oleh nafvystore.my.id — Buat email sementara kustom, bulk generate, dan terima kode OTP instan." />
+    <meta name="theme-color" content="#09090B" />
 
-    <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+    <!-- Google Fonts: Inter & JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
 
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -20,47 +20,37 @@
             theme: {
                 extend: {
                     fontFamily: {
-                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        sans: ['"Inter"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
                         mono: ['"JetBrains Mono"', 'monospace'],
                     },
                     colors: {
-                        canvas: '#0A0E17',
-                        panel: '#121826',
-                        panelHover: '#171F30',
-                        stroke: '#1E293B',
-                        azure: '#38BDF8',
-                        azureDark: '#0284C7',
-                        emeraldMint: '#10B981',
+                        canvas: '#09090B',
+                        surface: '#111114',
+                        surfaceElevated: '#18181C',
+                        borderSubtle: '#222227',
+                        borderStrong: '#2E2E35',
+                        accent: '#38BDF8',
+                        accentHover: '#7DD3FC',
+                        accentMuted: 'rgba(56, 189, 248, 0.12)',
+                        success: '#10B981',
+                        warning: '#F59E0B',
+                        danger: '#F43F5E',
+                    },
+                    boxShadow: {
+                        'saas-sm': '0 1px 2px 0 rgba(0, 0, 0, 0.45)',
+                        'saas-md': '0 8px 24px -4px rgba(0, 0, 0, 0.65)',
+                        'saas-modal': '0 24px 48px -12px rgba(0, 0, 0, 0.85)',
                     }
                 }
             }
         };
     </script>
 
-    <style>
-        * { -webkit-tap-highlight-color: transparent; }
-        body {
-            background-color: #0A0E17;
-            color: #F8FAFC;
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            overflow-x: hidden;
-        }
-        ::-webkit-scrollbar { width: 5px; height: 5px; }
-        ::-webkit-scrollbar-track { background: #0A0E17; }
-        ::-webkit-scrollbar-thumb { background: #1E293B; border-radius: 9999px; }
-        .tab-panel { animation: fadeSlide 0.2s ease-out; }
-        @keyframes fadeSlide {
-            from { opacity: 0; transform: translateY(4px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-    </style>
-</head>
-<body class="min-h-screen flex flex-col selection:bg-azure/30 selection:text-azure">
-
-    <!-- KONFIGURASI BACKEND SUPABASE EDGE FUNCTION & DOMAIN AKTIF SYLVATICA -->
+    <!-- Application Configuration -->
     <script>
         const MAILKU_CONFIG = {
             BACKEND_ENDPOINT: 'https://hgdnkckiyaencgxrlxdu.supabase.co/functions/v1/super-api',
+            DEFAULT_DOMAIN: 'bwmyga.com',
             DOMAINS: [
                 'bwmyga.com',
                 'ruutukf.com',
@@ -70,66 +60,330 @@
                 'tarpany.com',
                 'ripelane.com'
             ],
-            DEFAULT_DOMAIN: 'bwmyga.com',
-            POLL_INTERVAL_MS: 30000,
             STORE_URL: 'https://nafvystore.my.id'
         };
     </script>
 
-    <!-- Motif Astronot Halus di Latar Belakang -->
-    <div aria-hidden="true" class="fixed inset-0 pointer-events-none overflow-hidden z-0 flex items-end justify-end">
-        <svg class="w-80 h-80 sm:w-[440px] sm:h-[440px] text-azure/[0.04] translate-x-10 translate-y-10" viewBox="0 0 240 240" fill="none" stroke="currentColor" stroke-width="1.5">
-            <circle cx="120" cy="84" r="40" />
-            <rect x="94" y="64" width="52" height="32" rx="16" />
-            <path d="M84 128 C84 114, 156 114, 156 128 L164 178 C164 186, 156 192, 148 192 L92 192 C84 192, 76 186, 76 178 Z" />
-            <path d="M78 136 L52 162 C47 167, 53 175, 60 171 L82 154" />
-            <path d="M162 136 L188 162 C193 167, 187 175, 180 171 L158 154" />
-            <ellipse cx="120" cy="148" rx="95" ry="26" transform="rotate(-16 120 148)" stroke-dasharray="6 6" />
-            <circle cx="44" cy="54" r="2.5" fill="currentColor" />
-            <circle cx="196" cy="46" r="2" fill="currentColor" />
-            <circle cx="204" cy="112" r="3" fill="currentColor" />
-        </svg>
+    <style>
+        * {
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+        body {
+            background-color: #09090B;
+            color: #FAFAFA;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            overflow-x: hidden;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #27272A;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3F3F46;
+        }
+        .tab-panel {
+            animation: panelEnter 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        @keyframes panelEnter {
+            from {
+                opacity: 0;
+                transform: translateY(4px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+        /* Hardware-accelerated floating astronaut animation */
+        @keyframes astronautFloat {
+            0%, 100% {
+                transform: translate3d(0, 0, 0) rotate(-3deg);
+            }
+            50% {
+                transform: translate3d(-8px, -14px, 0) rotate(3deg);
+            }
+        }
+        .astronaut-drift {
+            animation: astronautFloat 14s ease-in-out infinite;
+            will-change: transform;
+        }
+        /* Skeleton Shimmer Effect */
+        @keyframes shimmerSweep {
+            0% {
+                transform: translateX(-100%);
+            }
+            100% {
+                transform: translateX(100%);
+            }
+        }
+        .skeleton-shimmer {
+            position: relative;
+            overflow: hidden;
+            background-color: rgba(255, 255, 255, 0.06);
+        }
+        .skeleton-shimmer::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            transform: translateX(-100%);
+            background: linear-gradient(
+                90deg,
+                transparent 0%,
+                rgba(255, 255, 255, 0.13) 45%,
+                rgba(56, 189, 248, 0.16) 55%,
+                transparent 100%
+            );
+            animation: shimmerSweep 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        }
+        /* Tactile Button Animations (Spring Press + Specular Sheen Sweep) */
+        .btn-animated {
+            position: relative;
+            overflow: hidden;
+            transition:
+                transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
+                box-shadow 0.2s ease,
+                background-color 0.18s ease,
+                border-color 0.18s ease,
+                color 0.18s ease;
+        }
+        .btn-animated::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -130%;
+            width: 85%;
+            height: 100%;
+            background: linear-gradient(
+                105deg,
+                transparent 20%,
+                rgba(255, 255, 255, 0.28) 50%,
+                transparent 80%
+            );
+            transform: skewX(-20deg);
+            transition: left 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+            pointer-events: none;
+        }
+        @media (hover: hover) {
+            .btn-animated:hover:not(:disabled) {
+                transform: translateY(-1.5px);
+            }
+            .btn-animated:hover:not(:disabled)::after {
+                left: 140%;
+            }
+        }
+        .btn-animated:active:not(:disabled) {
+            transform: scale(0.96);
+            transition-duration: 0.08s;
+        }
+        /* True Liquid Glass Material + Interactive Card Hover (Optimized for Low-End Mobile GPUs) */
+        .liquid-glass {
+            position: relative;
+            background: linear-gradient(
+                145deg,
+                rgba(255, 255, 255, 0.085) 0%,
+                rgba(24, 24, 29, 0.74) 42%,
+                rgba(12, 12, 16, 0.86) 100%
+            );
+            backdrop-filter: blur(10px) saturate(140%);
+            -webkit-backdrop-filter: blur(10px) saturate(140%);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow:
+                inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.26),
+                inset 0 -1px 1px 0 rgba(56, 189, 248, 0.12),
+                0 12px 28px -8px rgba(0, 0, 0, 0.72);
+            contain: layout style paint;
+            transition:
+                transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+                border-color 0.22s ease;
+        }
+        .liquid-glass::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            padding: 1px;
+            background: radial-gradient(
+                120% 85% at 15% 0%,
+                rgba(255, 255, 255, 0.32) 0%,
+                rgba(56, 189, 248, 0.10) 35%,
+                transparent 70%
+            );
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+        }
+        @media (hover: hover) {
+            .card-hover:hover {
+                transform: translateY(-2px);
+                border-color: rgba(56, 189, 248, 0.32);
+            }
+        }
+        .liquid-glass-pill {
+            background: linear-gradient(
+                145deg,
+                rgba(255, 255, 255, 0.11) 0%,
+                rgba(24, 24, 29, 0.80) 100%
+            );
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            box-shadow:
+                inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.25),
+                0 4px 14px -4px rgba(0, 0, 0, 0.6);
+        }
+        /* Lightweight fallback on small screens so low-end mobile GPUs never stutter */
+        @media (max-width: 640px) {
+            .liquid-glass {
+                backdrop-filter: blur(6px);
+                -webkit-backdrop-filter: blur(6px);
+                background: linear-gradient(
+                    145deg,
+                    rgba(34, 34, 42, 0.84) 0%,
+                    rgba(18, 18, 23, 0.90) 45%,
+                    rgba(11, 11, 15, 0.94) 100%
+                );
+            }
+            .liquid-glass-pill {
+                backdrop-filter: none;
+                -webkit-backdrop-filter: none;
+                background: rgba(24, 24, 30, 0.92);
+            }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .astronaut-drift, .skeleton-shimmer::after {
+                animation: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-canvas text-zinc-50 selection:bg-accent/25 selection:text-accent relative">
+
+    <!-- ==================== AMBIENT SPACE CANVAS (TWINKLING STARS, 7 PLANETS & ASTRONAUT) ==================== -->
+    <div aria-hidden="true" class="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+        <!-- Lightweight 60FPS Starfield & Pre-Rendered 7 Planets Canvas -->
+        <canvas id="spaceStarfield" class="w-full h-full block opacity-95"></canvas>
+
+        <!-- Minimalist Floating Astronaut Vector -->
+        <div class="astronaut-drift absolute bottom-20 sm:bottom-10 right-4 sm:right-12 w-36 h-36 sm:w-48 sm:h-48 text-zinc-300/[0.16]">
+            <svg viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="w-full h-full">
+                <!-- Tether Line -->
+                <path d="M145 128 C172 138, 184 162, 174 192" stroke-dasharray="4 5" opacity="0.6" />
+                <!-- Backpack -->
+                <rect x="64" y="68" width="60" height="58" rx="14" />
+                <!-- Helmet -->
+                <circle cx="102" cy="54" r="28" fill="#09090B" />
+                <circle cx="102" cy="54" r="28" />
+                <!-- Visor -->
+                <rect x="84" y="40" width="38" height="24" rx="12" fill="rgba(56, 189, 248, 0.14)" />
+                <path d="M92 45 C98 43, 108 43, 114 46" stroke="#38BDF8" stroke-width="2" opacity="0.8" />
+                <!-- Torso -->
+                <rect x="76" y="82" width="52" height="48" rx="16" fill="#09090B" />
+                <rect x="76" y="82" width="52" height="48" rx="16" />
+                <!-- Chest Control Unit -->
+                <rect x="90" y="94" width="24" height="16" rx="4" />
+                <circle cx="96" cy="102" r="2" fill="#38BDF8" stroke="none" />
+                <circle cx="103" cy="102" r="2" fill="#10B981" stroke="none" />
+                <!-- Left Arm -->
+                <path d="M76 90 C56 88, 48 104, 58 116 C64 122, 72 116, 76 110" />
+                <!-- Right Arm -->
+                <path d="M128 90 C148 82, 158 96, 148 110 C142 118, 134 112, 128 106" />
+                <!-- Left Leg -->
+                <path d="M84 130 L76 164 C74 171, 86 174, 90 166 L98 130" />
+                <!-- Right Leg -->
+                <path d="M106 130 L114 162 C116 170, 128 168, 126 160 L120 130" />
+            </svg>
+        </div>
     </div>
 
-    <!-- Top Header -->
-    <header class="sticky top-0 z-30 bg-canvas/90 backdrop-blur-md border-b border-stroke">
-        <div class="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-                <div class="w-8 h-8 rounded-lg bg-azure/15 border border-azure/30 flex items-center justify-center text-azure">
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <rect width="20" height="16" x="2" y="4" rx="2" />
+    <!-- ==================== TOP HEADER BAR ==================== -->
+    <header class="sticky top-0 z-30 bg-canvas/80 backdrop-blur-md border-b border-white/[0.08]">
+        <div class="max-w-2xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <!-- Brand Identity -->
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-xl liquid-glass-pill flex items-center justify-center text-accent shrink-0 transition-transform duration-300 hover:scale-105">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect width="20" height="16" x="2" y="4" rx="2.5" />
                         <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
                     </svg>
                 </div>
-                <div>
-                    <h1 class="text-base font-bold tracking-tight text-slate-50 leading-none">Mailku</h1>
-                    <p class="text-[11px] font-mono text-slate-400 mt-0.5">mailku.nafvystore.my.id</p>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-[15px] font-semibold tracking-tight text-zinc-100 leading-none">Mailku</h1>
+                        <span class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-white/[0.06] text-zinc-300 border border-white/10">v2.0</span>
+                    </div>
+                    <p class="text-xs font-mono text-zinc-400 mt-1 truncate">mailku.nafvystore.my.id</p>
                 </div>
             </div>
 
-            <button onclick="toggleAutoSync()" id="syncBadge" class="px-3 py-1.5 rounded-full bg-panel border border-stroke hover:border-azure/60 flex items-center gap-2 transition">
-                <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-600"></span>
-                <span id="syncLabel" class="font-mono text-[11px] font-medium text-slate-200">Hemat Kuota</span>
-            </button>
+            <!-- Right Controls: Desktop Segmented Nav + Quota Mode Pill -->
+            <div class="flex items-center gap-2.5 shrink-0">
+                <!-- Desktop Segmented Navigation (Hidden on Mobile) -->
+                <nav aria-label="Navigasi Utama" class="hidden sm:flex items-center p-1 rounded-xl liquid-glass-pill">
+                    <button onclick="switchTab('home')" id="desk-nav-home" class="btn-animated px-3 py-1.5 rounded-lg text-xs font-medium bg-white/15 text-zinc-100 shadow-saas-sm">
+                        Buat Email
+                    </button>
+                    <button onclick="switchTab('inbox')" id="desk-nav-inbox" class="btn-animated relative px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 flex items-center gap-1.5">
+                        <span>Inbox</span>
+                        <span id="deskUnreadBadge" class="hidden px-1.5 py-0.2 rounded-full bg-accent/15 text-accent font-mono text-[10px] font-semibold">0</span>
+                    </button>
+                    <button onclick="switchTab('saya')" id="desk-nav-saya" class="btn-animated px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200">
+                        Akun &amp; Sistem
+                    </button>
+                </nav>
+
+                <!-- Quota Mode & Server Status Indicator -->
+                <div id="syncBadge" title="Mode cek manual hemat kuota & status koneksi server" class="h-9 px-3 rounded-xl liquid-glass-pill flex items-center gap-2 transition-transform duration-200 hover:scale-[1.02]">
+                    <span id="syncDot" class="w-1.5 h-1.5 rounded-full bg-amber-400 transition-colors"></span>
+                    <span class="font-mono text-[11px] font-medium text-zinc-200">Hemat Kuota</span>
+                    <span class="text-zinc-600">•</span>
+                    <span id="backendStatusBadge" class="font-mono text-[11px] font-medium text-amber-300">Menunggu</span>
+                </div>
+            </div>
         </div>
     </header>
 
-    <!-- Main Container -->
-    <main class="relative z-10 flex-1 max-w-lg w-full mx-auto px-4 pt-5 pb-24">
+    <!-- ==================== MAIN WORKSPACE ==================== -->
+    <main class="relative z-10 flex-1 w-full max-w-2xl mx-auto px-4 sm:px-6 pt-6 pb-28 sm:pb-12">
 
-        <!-- ==================== TAB 1: HOME ==================== -->
-        <section id="tab-home" class="tab-panel space-y-5">
-            <!-- Kartu Alamat Email Aktif -->
-            <div class="bg-panel border border-stroke rounded-2xl p-4 space-y-3">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-medium text-slate-400">Alamat Email Aktif</span>
-                    <span id="activeAccountBadge" class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-emeraldMint/15 text-emeraldMint border border-emeraldMint/30">Siap Menerima</span>
+        <!-- ==================== VIEW 1: HOME (WORKSPACE GENERATOR) ==================== -->
+        <section id="tab-home" class="tab-panel space-y-6">
+
+            <!-- Active Address Card -->
+            <div class="liquid-glass card-hover rounded-2xl p-5 space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-medium text-zinc-300">Alamat Email Aktif</span>
+                    </div>
+                    <span id="activeAccountBadge" class="inline-flex items-center gap-1.5 text-[11px] font-mono font-medium px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                        Siap Menerima
+                    </span>
                 </div>
 
-                <div class="flex items-center gap-2 bg-canvas border border-stroke rounded-xl px-3.5 py-3">
-                    <span id="activeEmailDisplay" class="font-mono text-sm sm:text-[15px] font-semibold text-azure truncate flex-1 select-all">siap-buat@bwmyga.com</span>
-                    <button onclick="copyActiveEmail()" class="shrink-0 px-3 py-1.5 rounded-lg bg-panel hover:bg-panelHover border border-stroke text-xs font-semibold text-slate-200 flex items-center gap-1.5 active:scale-95 transition">
-                        <svg class="w-3.5 h-3.5 text-azure" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <!-- Address Display & Primary Copy Action -->
+                <div class="flex items-center gap-2 bg-black/35 border border-white/10 rounded-xl p-1.5 pl-3.5 transition-colors focus-within:border-accent/50">
+                    <span id="activeEmailDisplay" class="font-mono text-sm sm:text-[15px] font-medium text-zinc-100 truncate flex-1 select-all">siap-buat@bwmyga.com</span>
+                    <button onclick="copyActiveEmail()" class="btn-animated shrink-0 h-9 px-3.5 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-medium text-zinc-100 flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50">
+                        <svg class="w-3.5 h-3.5 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
                             <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
                         </svg>
@@ -137,13 +391,15 @@
                     </button>
                 </div>
 
-                <div class="flex items-center justify-between pt-0.5 text-xs">
-                    <button onclick="switchTab('inbox')" class="text-azure hover:underline font-medium flex items-center gap-1">
+                <!-- Secondary Quick Actions Bar -->
+                <div class="flex items-center justify-between pt-1 border-t border-white/10 text-xs">
+                    <button onclick="switchTab('inbox')" class="btn-animated py-1 px-2 -ml-2 rounded-lg text-zinc-200 hover:text-accent font-medium inline-flex items-center gap-2">
                         <span>Buka Kotak Masuk</span>
-                        <span id="homeUnreadCount" class="px-1.5 py-0.2 rounded-full bg-azure/15 text-azure font-mono text-[11px]">0</span>
+                        <span id="homeUnreadCount" class="px-2 py-0.5 rounded-full bg-white/10 border border-white/15 text-accent font-mono text-[11px] font-semibold">0</span>
                     </button>
-                    <button onclick="generateRandomSingle()" class="text-slate-400 hover:text-slate-200 font-medium flex items-center gap-1">
-                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+
+                    <button onclick="generateRandomSingle()" class="btn-animated py-1 px-2 -mr-2 rounded-lg text-zinc-300 hover:text-white font-medium inline-flex items-center gap-1.5 group">
+                        <svg class="w-3.5 h-3.5 transition-transform duration-300 group-hover:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
                             <path d="M3 3v5h5" />
                             <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
@@ -154,45 +410,55 @@
                 </div>
             </div>
 
-            <!-- Kartu Buat Email Baru (Kustom / Bulk) -->
-            <div class="bg-panel border border-stroke rounded-2xl p-4 space-y-4">
-                <div>
-                    <h2 class="text-sm font-bold text-slate-100">Buat Email Sementara</h2>
-                    <p class="text-xs text-slate-400 mt-0.5">Kosongkan kolom untuk nama acak otomatis, atau isi untuk alamat kustom.</p>
+            <!-- Email Generator Configuration Card -->
+            <div class="liquid-glass card-hover rounded-2xl p-5 space-y-5">
+                <div class="space-y-1">
+                    <h2 class="text-[15px] font-semibold text-zinc-100 tracking-tight">Buat Email Sementara</h2>
+                    <p class="text-xs text-zinc-300/80 leading-relaxed">Biarkan kolom pengguna kosong untuk membuat nama acak otomatis, atau ketik alias kustom Anda.</p>
                 </div>
 
-                <div class="space-y-3">
-                    <div>
-                        <label for="customAliasInput" class="block text-xs font-medium text-slate-300 mb-1.5">Nama Pengguna & Domain</label>
-                        <div class="flex items-stretch bg-canvas border border-stroke focus-within:border-azure rounded-xl overflow-hidden transition">
-                            <input id="customAliasInput" type="text" inputmode="email" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="contoh: nafvy01" class="flex-1 min-w-0 bg-transparent px-3.5 py-3 text-sm font-mono text-slate-100 placeholder:text-slate-500 focus:outline-none" />
-                            <select id="domainSelect" aria-label="Pilih Domain" class="px-2.5 bg-panel/80 border-l border-stroke font-mono text-xs text-azure font-semibold focus:outline-none cursor-pointer">
-                                <option value="bwmyga.com">@bwmyga.com</option>
-                                <option value="ruutukf.com">@ruutukf.com</option>
-                                <option value="gmeenramy.com">@gmeenramy.com</option>
-                                <option value="olipii.com">@olipii.com</option>
-                                <option value="ooynib.com">@ooynib.com</option>
-                                <option value="tarpany.com">@tarpany.com</option>
-                                <option value="ripelane.com">@ripelane.com</option>
-                            </select>
+                <div class="space-y-4">
+                    <!-- Username & Domain Composite Input -->
+                    <div class="space-y-2">
+                        <label for="customAliasInput" class="block text-xs font-medium text-zinc-200">Alamat &amp; Domain Tujuan</label>
+                        <div class="flex items-stretch bg-black/35 border border-white/10 focus-within:border-accent/70 focus-within:ring-2 focus-within:ring-accent/15 rounded-xl overflow-hidden transition-all">
+                            <input id="customAliasInput" type="text" inputmode="email" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="nama-pengguna (opsional)" class="flex-1 min-w-0 bg-transparent px-3.5 py-3 text-sm font-mono text-zinc-100 placeholder:text-zinc-500 focus:outline-none" />
+                            <div class="relative flex items-center bg-white/[0.06] border-l border-white/10">
+                                <select id="domainSelect" aria-label="Pilih Domain" class="appearance-none bg-transparent pl-3 pr-8 py-3 font-mono text-xs font-medium text-accent focus:outline-none cursor-pointer">
+                                    <option value="bwmyga.com" class="bg-zinc-900">@bwmyga.com</option>
+                                    <option value="ruutukf.com" class="bg-zinc-900">@ruutukf.com</option>
+                                    <option value="gmeenramy.com" class="bg-zinc-900">@gmeenramy.com</option>
+                                    <option value="olipii.com" class="bg-zinc-900">@olipii.com</option>
+                                    <option value="ooynib.com" class="bg-zinc-900">@ooynib.com</option>
+                                    <option value="tarpany.com" class="bg-zinc-900">@tarpany.com</option>
+                                    <option value="ripelane.com" class="bg-zinc-900">@ripelane.com</option>
+                                </select>
+                                <svg class="w-3.5 h-3.5 text-zinc-300 pointer-events-none absolute right-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="m6 9 6 6 6-6" />
+                                </svg>
+                            </div>
                         </div>
                     </div>
 
-                    <div>
-                        <div class="flex items-center justify-between mb-1.5">
-                            <label class="text-xs font-medium text-slate-300">Jumlah Akun (Bulk Generate)</label>
-                            <span class="text-[11px] font-mono text-slate-400">1 s/d 20 akun</span>
+                    <!-- Bulk Count Selector -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <label for="bulkCountInput" class="text-xs font-medium text-zinc-200">Jumlah Akun (Bulk Generate)</label>
+                            <span class="text-[11px] font-mono text-zinc-400">Maks. 20 akun</span>
                         </div>
                         <div class="grid grid-cols-4 gap-2">
-                            <button type="button" onclick="setBulkCount(1)" data-bulk="1" class="bulk-preset py-2 rounded-lg border border-azure bg-azure/15 text-azure font-mono text-xs font-semibold transition">1 Akun</button>
-                            <button type="button" onclick="setBulkCount(5)" data-bulk="5" class="bulk-preset py-2 rounded-lg border border-stroke bg-canvas text-slate-300 hover:border-slate-600 font-mono text-xs font-medium transition">5 Akun</button>
-                            <button type="button" onclick="setBulkCount(10)" data-bulk="10" class="bulk-preset py-2 rounded-lg border border-stroke bg-canvas text-slate-300 hover:border-slate-600 font-mono text-xs font-medium transition">10 Akun</button>
-                            <input id="bulkCountInput" type="number" min="1" max="20" value="1" oninput="syncBulkPreset(this.value)" aria-label="Jumlah akun kustom" class="py-2 px-2 text-center rounded-lg border border-stroke bg-canvas text-slate-100 font-mono text-xs focus:outline-none focus:border-azure" />
+                            <button type="button" onclick="setBulkCount(1)" data-bulk="1" class="btn-animated bulk-preset h-10 rounded-xl border border-accent/60 bg-accent/20 text-accent font-mono text-xs font-semibold">1 Akun</button>
+                            <button type="button" onclick="setBulkCount(5)" data-bulk="5" class="btn-animated bulk-preset h-10 rounded-xl border border-white/10 bg-black/30 text-zinc-300 hover:text-white hover:border-white/25 font-mono text-xs font-medium">5 Akun</button>
+                            <button type="button" onclick="setBulkCount(10)" data-bulk="10" class="btn-animated bulk-preset h-10 rounded-xl border border-white/10 bg-black/30 text-zinc-300 hover:text-white hover:border-white/25 font-mono text-xs font-medium">10 Akun</button>
+                            <div class="relative">
+                                <input id="bulkCountInput" type="number" min="1" max="20" value="1" oninput="syncBulkPreset(this.value)" aria-label="Jumlah akun kustom" class="w-full h-10 px-2 text-center rounded-xl border border-white/10 bg-black/30 text-zinc-100 font-mono text-xs font-medium focus:outline-none focus:border-accent/70 focus:ring-2 focus:ring-accent/15 transition-all" />
+                            </div>
                         </div>
                     </div>
 
-                    <button id="createBtn" onclick="handleCreateAccounts()" class="w-full py-3.5 px-4 rounded-xl bg-azure hover:bg-sky-300 active:scale-[0.99] text-canvas font-bold text-sm tracking-wide flex items-center justify-center gap-2 transition cursor-pointer">
-                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <!-- Primary Submit Button -->
+                    <button id="createBtn" onclick="handleCreateAccounts()" class="btn-animated w-full h-11 px-4 rounded-xl bg-accent hover:bg-accentHover text-zinc-950 font-semibold text-sm tracking-tight flex items-center justify-center gap-2 shadow-saas-sm hover:shadow-[0_10px_28px_-6px_rgba(56,189,248,0.55)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M12 5v14" />
                             <path d="M5 12h14" />
                         </svg>
@@ -201,30 +467,31 @@
                 </div>
             </div>
 
-            <!-- Hasil Bulk Generate (Muncul Jika Membuat > 1 Akun) -->
-            <div id="bulkResultCard" class="hidden bg-panel border border-stroke rounded-2xl p-4 space-y-3">
-                <div class="flex items-center justify-between">
+            <!-- Bulk Generation Output Card -->
+            <div id="bulkResultCard" class="hidden liquid-glass card-hover rounded-2xl p-5 space-y-3.5">
+                <div class="flex items-center justify-between gap-3">
                     <div>
-                        <h3 class="text-sm font-bold text-slate-100">Hasil Bulk Generate (<span id="bulkResultTotal">0</span>)</h3>
-                        <p class="text-[11px] text-slate-400">Ketuk alamat untuk langsung memeriksa inbox-nya.</p>
+                        <h3 class="text-sm font-semibold text-zinc-100">Hasil Bulk Generate (<span id="bulkResultTotal" class="font-mono text-accent">0</span>)</h3>
+                        <p class="text-xs text-zinc-300/80 mt-0.5">Ketuk alamat untuk membuka kotak masuknya.</p>
                     </div>
-                    <button onclick="copyAllBulk()" class="px-3 py-1.5 rounded-lg bg-azure/15 hover:bg-azure/25 border border-azure/30 text-azure text-xs font-semibold transition">
+                    <button onclick="copyAllBulk()" class="btn-animated h-8 px-3 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-zinc-100 text-xs font-medium">
                         Salin Semua
                     </button>
                 </div>
-                <div id="bulkResultList" class="max-h-56 overflow-y-auto space-y-1.5 pr-1"></div>
+                <div id="bulkResultList" class="max-h-60 overflow-y-auto space-y-2 pr-1"></div>
             </div>
         </section>
 
-        <!-- ==================== TAB 2: INBOX ==================== -->
+        <!-- ==================== VIEW 2: INBOX ==================== -->
         <section id="tab-inbox" class="tab-panel hidden space-y-4">
-            <div class="bg-panel border border-stroke rounded-2xl p-3.5 flex items-center justify-between gap-2">
+            <!-- Inbox Toolbar Header -->
+            <div class="liquid-glass card-hover rounded-2xl p-4 flex items-center justify-between gap-3">
                 <div class="min-w-0">
-                    <p class="text-[11px] text-slate-400">Kotak Masuk untuk:</p>
-                    <p id="inboxActiveEmail" class="font-mono text-xs sm:text-sm font-semibold text-azure truncate">-</p>
+                    <span class="text-[11px] font-medium uppercase tracking-wider text-zinc-400">Kotak Masuk Aktif</span>
+                    <p id="inboxActiveEmail" class="font-mono text-xs sm:text-sm font-medium text-zinc-100 truncate mt-0.5">-</p>
                 </div>
-                <button id="refreshInboxBtn" onclick="refreshInbox(true)" class="shrink-0 px-3 py-2 rounded-xl bg-canvas hover:bg-panelHover border border-stroke text-xs font-semibold text-slate-200 flex items-center gap-1.5 active:scale-95 transition">
-                    <svg id="refreshIcon" class="w-3.5 h-3.5 text-azure" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <button id="refreshInboxBtn" onclick="refreshInbox(true)" class="btn-animated shrink-0 h-9 px-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-medium text-zinc-100 flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50">
+                    <svg id="refreshIcon" class="w-3.5 h-3.5 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
                         <path d="M21 3v5h-5" />
                     </svg>
@@ -232,110 +499,176 @@
                 </button>
             </div>
 
-            <!-- Daftar Email Masuk -->
-            <div id="inboxListContainer" class="bg-panel border border-stroke rounded-2xl divide-y divide-stroke overflow-hidden">
-                <div class="p-10 text-center space-y-1.5">
-                    <p class="text-sm font-semibold text-slate-300">Belum ada email masuk</p>
-                    <p class="text-xs text-slate-500">Tekan tombol Segarkan di atas untuk mengecek inbox.</p>
+            <!-- Messages Container -->
+            <div id="inboxListContainer" class="liquid-glass rounded-2xl divide-y divide-white/[0.08] overflow-hidden">
+                <div class="py-14 px-6 text-center space-y-2">
+                    <div class="w-10 h-10 rounded-xl bg-white/[0.07] border border-white/15 flex items-center justify-center text-zinc-400 mx-auto">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
+                            <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+                        </svg>
+                    </div>
+                    <p class="text-sm font-medium text-zinc-100">Belum ada email masuk</p>
+                    <p class="text-xs text-zinc-400 max-w-xs mx-auto">Kirim email atau kode OTP ke alamat aktif Anda, lalu tekan tombol Segarkan.</p>
                 </div>
+            </div>
+
+            <!-- Dedicated Promo Card: Belum punya akun premium? -->
+            <div class="liquid-glass card-hover rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-start gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-accent/15 border border-accent/25 flex items-center justify-center text-accent shrink-0 mt-0.5">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M6 3h12l4 6-10 13L2 9Z" />
+                            <path d="M11 3 8 9l4 13 4-13-3-6" />
+                            <path d="M2 9h20" />
+                        </svg>
+                    </div>
+                    <div class="space-y-0.5">
+                        <h3 class="text-sm font-semibold text-zinc-100">Belum punya akun premium?</h3>
+                        <p class="text-xs text-zinc-300/85 leading-relaxed">Dapatkan akun digital &amp; layanan premium terpercaya dengan proses cepat di NafvyStore.</p>
+                    </div>
+                </div>
+                <a href="https://nafvystore.my.id" target="_blank" rel="noopener noreferrer" class="btn-animated shrink-0 h-9 px-4 rounded-xl bg-accent hover:bg-accentHover text-zinc-950 font-semibold text-xs inline-flex items-center justify-center gap-1.5 shadow-saas-sm">
+                    <span>Kunjungi Toko</span>
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M7 17 17 7" />
+                        <path d="M7 7h10v10" />
+                    </svg>
+                </a>
             </div>
         </section>
 
-        <!-- ==================== TAB 3: SAYA ==================== -->
-        <section id="tab-saya" class="tab-panel hidden space-y-4">
-            <!-- Riwayat Akun Tersimpan -->
-            <div class="bg-panel border border-stroke rounded-2xl p-4 space-y-3">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <h2 class="text-sm font-bold text-slate-100">Akun Sesi Ini (<span id="savedAccountsCount">0</span>)</h2>
-                        <p class="text-xs text-slate-400">Ketuk alamat untuk membuka inbox-nya.</p>
-                    </div>
-                    <button onclick="clearSavedAccounts()" class="text-xs text-rose-400 hover:underline font-medium">Bersihkan</button>
+        <!-- ==================== VIEW 3: SAYA (ACCOUNT & SESSION) ==================== -->
+        <section id="tab-saya" class="tab-panel hidden space-y-6">
+            <!-- Session Quick Metrics -->
+            <div class="grid grid-cols-2 gap-3">
+                <div class="liquid-glass card-hover rounded-2xl p-4 space-y-1">
+                    <span class="text-[11px] font-medium text-zinc-400">Akun Tersimpan</span>
+                    <p id="sayaTotalAccounts" class="font-mono text-xl font-semibold text-zinc-100">0</p>
+                    <p class="text-[11px] text-zinc-400">Sesi browser lokal</p>
                 </div>
+                <div class="liquid-glass card-hover rounded-2xl p-4 space-y-1">
+                    <span class="text-[11px] font-medium text-zinc-400">Domain Tersedia</span>
+                    <p id="sayaTotalDomains" class="font-mono text-xl font-semibold text-accent">7</p>
+                    <p class="text-[11px] text-zinc-400">Siap terima OTP instan</p>
+                </div>
+            </div>
 
+            <!-- Session Accounts History -->
+            <div class="liquid-glass card-hover rounded-2xl p-5 space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm font-semibold text-zinc-100">Riwayat Akun Sesi (<span id="savedAccountsCount" class="font-mono text-accent">0</span>)</h2>
+                        <p class="text-xs text-zinc-300/80 mt-0.5">Ketuk alamat untuk beralih kotak masuk.</p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button onclick="exportSavedAccounts()" class="btn-animated text-xs font-medium text-zinc-200 hover:text-accent px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15">
+                            Ekspor .txt
+                        </button>
+                        <button onclick="clearSavedAccounts()" class="btn-animated text-xs font-medium text-zinc-400 hover:text-danger px-2.5 py-1.5 rounded-lg hover:bg-danger/10">
+                            Hapus
+                        </button>
+                    </div>
+                </div>
                 <div id="savedAccountsList" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
             </div>
 
-            <!-- Status & Tautan Resmi -->
-            <div class="bg-panel border border-stroke rounded-2xl p-4 space-y-3">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-semibold text-slate-200">Status Koneksi Server</span>
-                    <span id="backendStatusBadge" class="font-mono text-[11px] px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">Menunggu</span>
-                </div>
-                <p class="text-xs text-slate-400 leading-relaxed">
-                    API Key <code class="font-mono text-slate-300">sylvatica.cloud</code> disimpan aman pada Supabase Edge Function Secrets (<code class="font-mono text-azure">SYLVATICA_API_KEY</code>) agar tidak terekspos ke publik maupun AI.
-                </p>
-                <div class="pt-2 border-t border-stroke flex items-center justify-between">
-                    <span class="text-xs text-slate-400">Belum mempunyai akun premium?</span>
-                    <a href="https://nafvystore.my.id" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-azure hover:underline">
-                        Buka nafvystore.my.id &rarr;
-                    </a>
-                </div>
+            <!-- Privacy & Usage Guidelines -->
+            <div class="liquid-glass card-hover rounded-2xl p-5 space-y-3">
+                <h2 class="text-sm font-semibold text-zinc-100">Privasi &amp; Ketentuan Penggunaan</h2>
+                <ul class="space-y-2 text-xs text-zinc-300/85 leading-relaxed">
+                    <li class="flex items-start gap-2.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-accent mt-1.5 shrink-0"></span>
+                        <span>Alamat email dan token akses disimpan secara lokal di perangkat Anda agar dapat dibuka kembali kapan saja selama sesi aktif.</span>
+                    </li>
+                    <li class="flex items-start gap-2.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-accent mt-1.5 shrink-0"></span>
+                        <span>Gunakan hanya untuk verifikasi pendaftaran sementara, pengujian sistem, dan perlindungan privasi dari spam.</span>
+                    </li>
+                </ul>
             </div>
         </section>
+
     </main>
 
-    <!-- Bottom Navigation Bar (Fixed) -->
-    <nav class="fixed bottom-0 inset-x-0 z-30 bg-panel/95 backdrop-blur-md border-t border-stroke">
-        <div class="max-w-lg mx-auto grid grid-cols-3 h-16">
-            <button onclick="switchTab('home')" id="nav-home" class="nav-btn flex flex-col items-center justify-center gap-1 text-azure transition">
+    <!-- ==================== MOBILE BOTTOM NAVIGATION ==================== -->
+    <nav aria-label="Navigasi Bawah" class="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-canvas/85 backdrop-blur-md border-t border-white/[0.08]">
+        <div class="max-w-2xl mx-auto grid grid-cols-3 h-16 px-2">
+            <button onclick="switchTab('home')" id="nav-home" class="btn-animated flex flex-col items-center justify-center gap-1 text-accent">
                 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-                    <polyline points="9 22 9 12 15 12 15 22" />
+                    <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
+                    <path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
                 </svg>
-                <span class="text-[11px] font-semibold">Home</span>
+                <span class="text-[11px] font-medium">Home</span>
             </button>
 
-            <button onclick="switchTab('inbox')" id="nav-inbox" class="nav-btn relative flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition">
+            <button onclick="switchTab('inbox')" id="nav-inbox" class="btn-animated relative flex flex-col items-center justify-center gap-1 text-zinc-400 hover:text-zinc-200">
                 <div class="relative">
                     <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
                         <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
                     </svg>
-                    <span id="navUnreadDot" class="hidden absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-emeraldMint"></span>
+                    <span id="navUnreadDot" class="hidden absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-accent ring-2 ring-canvas"></span>
                 </div>
-                <span class="text-[11px] font-semibold">Inbox</span>
+                <span class="text-[11px] font-medium">Inbox</span>
             </button>
 
-            <button onclick="switchTab('saya')" id="nav-saya" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition">
+            <button onclick="switchTab('saya')" id="nav-saya" class="btn-animated flex flex-col items-center justify-center gap-1 text-zinc-400 hover:text-zinc-200">
                 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
                     <circle cx="12" cy="7" r="4" />
                 </svg>
-                <span class="text-[11px] font-semibold">Saya</span>
+                <span class="text-[11px] font-medium">Saya</span>
             </button>
         </div>
     </nav>
 
-    <!-- Modal Baca Isi Pesan -->
-    <div id="messageModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="bg-panel border border-stroke w-full max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[88vh] flex flex-col overflow-hidden">
-            <div class="p-4 border-b border-stroke flex items-start justify-between gap-3">
-                <div class="min-w-0">
-                    <h3 id="modalSubject" class="text-sm font-bold text-slate-100 break-words">Subjek Email</h3>
-                    <p id="modalSender" class="text-xs font-mono text-azure mt-1 truncate">pengirim@domain.com</p>
-                    <p id="modalDate" class="text-[11px] text-slate-400 mt-0.5">-</p>
+    <!-- ==================== MESSAGE DETAIL MODAL ==================== -->
+    <div id="messageModal" role="dialog" aria-modal="true" aria-labelledby="modalSubject" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="liquid-glass w-full max-w-lg rounded-t-2xl sm:rounded-2xl shadow-saas-modal overflow-hidden flex flex-col max-h-[85vh]">
+            <div class="px-5 py-4 border-b border-white/10 flex items-start justify-between gap-4">
+                <div class="min-w-0 space-y-1">
+                    <h3 id="modalSubject" class="text-sm font-semibold text-zinc-100 leading-snug break-words">Subjek Pesan</h3>
+                    <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+                        <span id="modalSender" class="font-mono text-accent truncate max-w-full">pengirim@domain.com</span>
+                        <span class="text-zinc-500">&bull;</span>
+                        <span id="modalDate" class="text-zinc-400 font-mono text-[11px]">Baru saja</span>
+                    </div>
                 </div>
-                <button onclick="closeMessageModal()" class="p-1.5 rounded-lg bg-canvas border border-stroke text-slate-400 hover:text-slate-100">
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <button onclick="closeMessageModal()" aria-label="Tutup" class="btn-animated w-8 h-8 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 flex items-center justify-center text-zinc-200 shrink-0">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M18 6 6 18" />
                         <path d="m6 6 12 12" />
                     </svg>
                 </button>
             </div>
-            <div id="modalOtpBar" class="hidden px-4 py-2.5 bg-emeraldMint/10 border-b border-emeraldMint/25 flex items-center justify-between">
-                <span class="text-xs text-emeraldMint font-medium">Kode OTP Terdeteksi: <strong id="modalOtpCode" class="font-mono text-sm ml-1">000000</strong></span>
-                <button onclick="copyDetectedOtp()" class="px-2.5 py-1 rounded bg-emeraldMint text-canvas text-xs font-bold">Salin OTP</button>
+
+            <!-- Auto-Detected OTP Highlight Banner -->
+            <div id="modalOtpBar" class="hidden px-5 py-3 bg-accent/15 border-b border-accent/25 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-[11px] font-medium uppercase tracking-wider text-zinc-300">Kode OTP</span>
+                    <span id="modalOtpCode" class="font-mono text-base font-semibold tracking-widest text-accent">000000</span>
+                </div>
+                <button onclick="copyDetectedOtp()" class="btn-animated h-8 px-3 rounded-lg bg-accent hover:bg-accentHover text-zinc-950 font-semibold text-xs">
+                    Salin OTP
+                </button>
             </div>
-            <div id="modalBody" class="p-4 overflow-y-auto text-sm text-slate-200 leading-relaxed whitespace-pre-wrap break-words flex-1"></div>
+
+            <div class="p-5 overflow-y-auto flex-1 bg-black/25">
+                <div id="modalBody" class="text-[13px] text-zinc-200 leading-relaxed whitespace-pre-wrap break-words font-sans"></div>
+            </div>
         </div>
     </div>
 
-    <!-- Toast Notifikasi Singkat -->
-    <div id="toast" class="pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-opacity duration-200">
-        <div id="toastInner" class="px-4 py-2 rounded-full bg-panel border border-stroke text-xs font-semibold text-slate-100 shadow-lg"></div>
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toastContainer" aria-live="polite" class="fixed top-20 inset-x-0 z-50 flex justify-center px-4 pointer-events-none">
+        <div id="toastBox" class="hidden liquid-glass-pill px-4 py-2.5 rounded-xl text-xs font-medium text-zinc-100 flex items-center gap-2.5 transition-all">
+            <span id="toastDot" class="w-2 h-2 rounded-full bg-accent"></span>
+            <span id="toastMessage">Notifikasi</span>
+        </div>
     </div>
 
+    <!-- ==================== APPLICATION LOGIC ==================== -->
     <script>
         const state = {
             currentTab: 'home',
@@ -343,27 +676,220 @@
             activeToken: '',
             accounts: [],
             messages: [],
-            autoSync: false,
-            pollTimer: null,
             isFetchingInbox: false,
+            isDemoFallback: false,
             rateLimitUntil: 0,
-            isDemoFallback: false
+            toastTimer: null
         };
 
         const $ = (id) => document.getElementById(id);
 
         function showToast(msg, type = 'info') {
-            const toast = $('toast');
-            const inner = $('toastInner');
-            inner.textContent = msg;
-            inner.className = 'px-4 py-2 rounded-full border text-xs font-semibold shadow-lg ' + (
-                type === 'success' ? 'bg-emerald-950/95 border-emeraldMint/50 text-emeraldMint' :
-                type === 'warn' ? 'bg-amber-950/95 border-amber-500/50 text-amber-200' :
-                'bg-panel/95 border-azure/40 text-slate-100'
+            const box = $('toastBox');
+            const dot = $('toastDot');
+            $('toastMessage').textContent = msg;
+            dot.className = 'w-2 h-2 rounded-full ' + (
+                type === 'success' ? 'bg-emerald-400' :
+                type === 'warn' ? 'bg-amber-400' : 'bg-accent'
             );
-            toast.classList.remove('opacity-0');
-            clearTimeout(toast._t);
-            toast._t = setTimeout(() => toast.classList.add('opacity-0'), 2400);
+            box.classList.remove('hidden');
+            clearTimeout(state.toastTimer);
+            state.toastTimer = setTimeout(() => box.classList.add('hidden'), 2600);
+        }
+
+        // ==================== ULTRA-LIGHTWEIGHT 60FPS STARFIELD & CACHED 7 PLANETS ENGINE ====================
+        function initSpaceStarfield() {
+            const canvas = $('spaceStarfield');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d', { alpha: true, desynchronized: true });
+            if (!ctx) return;
+
+            let width = 0;
+            let height = 0;
+            let stars = [];
+            let planets = [];
+            let lastTime = performance.now();
+            let animId = null;
+            const isMobile = window.innerWidth < 640;
+            const dpr = isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
+
+            const planetPresets = [
+                { rx: 0.12, ry: 0.16, r: 9, c1: '#E4E4E7', c2: '#52525B', glow: 'rgba(228,228,231,0.16)', speed: 0.22, phase: 0.4, drift: 7, ring: false },
+                { rx: 0.84, ry: 0.19, r: 14, c1: '#FDE68A', c2: '#B45309', glow: 'rgba(245,158,11,0.22)', speed: 0.17, phase: 1.5, drift: 10, ring: false },
+                { rx: 0.18, ry: 0.48, r: 16, c1: '#7DD3FC', c2: '#0369A1', glow: 'rgba(56,189,248,0.26)', speed: 0.15, phase: 2.3, drift: 11, ring: false },
+                { rx: 0.88, ry: 0.52, r: 12, c1: '#FDA4AF', c2: '#9F1239', glow: 'rgba(244,63,94,0.20)', speed: 0.20, phase: 3.1, drift: 9, ring: false },
+                { rx: 0.14, ry: 0.80, r: 24, c1: '#FED7AA', c2: '#9A3412', glow: 'rgba(251,146,60,0.22)', speed: 0.11, phase: 4.2, drift: 12, ring: false, bands: true },
+                { rx: 0.78, ry: 0.78, r: 20, c1: '#FEF08A', c2: '#854D0E', glow: 'rgba(250,204,21,0.22)', speed: 0.13, phase: 5.0, drift: 11, ring: true, ringColor: 'rgba(253, 224, 71, 0.36)' },
+                { rx: 0.48, ry: 0.12, r: 15, c1: '#A5F3FC', c2: '#155E75', glow: 'rgba(34,211,238,0.25)', speed: 0.16, phase: 5.8, drift: 8, ring: true, ringColor: 'rgba(103, 232, 249, 0.32)' }
+            ];
+
+            // Pre-render each planet once onto an offscreen sprite canvas (zero per-frame gradient overhead!)
+            function createPlanetSprite(p, radius) {
+                const pad = Math.ceil(radius * 2.6);
+                const size = pad * 2;
+                const off = document.createElement('canvas');
+                off.width = size;
+                off.height = size;
+                const octx = off.getContext('2d');
+                const cx = pad;
+                const cy = pad;
+
+                const halo = octx.createRadialGradient(cx, cy, radius * 0.5, cx, cy, radius * 2.4);
+                halo.addColorStop(0, p.glow);
+                halo.addColorStop(1, 'rgba(0,0,0,0)');
+                octx.fillStyle = halo;
+                octx.beginPath();
+                octx.arc(cx, cy, radius * 2.4, 0, Math.PI * 2);
+                octx.fill();
+
+                if (p.ring) {
+                    octx.save();
+                    octx.translate(cx, cy);
+                    octx.rotate(-0.36);
+                    octx.strokeStyle = p.ringColor;
+                    octx.lineWidth = Math.max(1.8, radius * 0.16);
+                    octx.beginPath();
+                    octx.ellipse(0, 0, radius * 2.1, radius * 0.55, 0, Math.PI, Math.PI * 2);
+                    octx.stroke();
+                    octx.restore();
+                }
+
+                const sphereGrad = octx.createRadialGradient(
+                    cx - radius * 0.35,
+                    cy - radius * 0.35,
+                    radius * 0.12,
+                    cx,
+                    cy,
+                    radius
+                );
+                sphereGrad.addColorStop(0, p.c1);
+                sphereGrad.addColorStop(0.68, p.c2);
+                sphereGrad.addColorStop(1, '#09090B');
+
+                octx.save();
+                octx.beginPath();
+                octx.arc(cx, cy, radius, 0, Math.PI * 2);
+                octx.fillStyle = sphereGrad;
+                octx.fill();
+
+                if (p.bands) {
+                    octx.clip();
+                    octx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+                    octx.fillRect(cx - radius, cy - radius * 0.32, radius * 2, radius * 0.16);
+                    octx.fillRect(cx - radius, cy + radius * 0.18, radius * 2, radius * 0.14);
+                }
+                octx.restore();
+
+                if (p.ring) {
+                    octx.save();
+                    octx.translate(cx, cy);
+                    octx.rotate(-0.36);
+                    octx.strokeStyle = p.ringColor;
+                    octx.lineWidth = Math.max(1.8, radius * 0.16);
+                    octx.beginPath();
+                    octx.ellipse(0, 0, radius * 2.1, radius * 0.55, 0, 0, Math.PI);
+                    octx.stroke();
+                    octx.restore();
+                }
+
+                return { canvas: off, offset: pad };
+            }
+
+            function resizeCanvas() {
+                width = window.innerWidth;
+                height = window.innerHeight;
+                canvas.width = Math.floor(width * dpr);
+                canvas.height = Math.floor(height * dpr);
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                const mobileNow = width < 640;
+                const scale = mobileNow ? 0.72 : 1;
+                planets = planetPresets.map((p) => {
+                    const radius = p.r * scale;
+                    const sprite = createPlanetSprite(p, radius);
+                    return {
+                        ...p,
+                        x: width * p.rx,
+                        y: height * p.ry,
+                        radius,
+                        sprite: sprite.canvas,
+                        offset: sprite.offset
+                    };
+                });
+
+                const targetCount = mobileNow
+                    ? 36
+                    : Math.min(85, Math.max(45, Math.floor((width * height) / 16000)));
+                stars = Array.from({ length: targetCount }, () => ({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    size: Math.random() < 0.35 ? 2 : 1.3,
+                    baseAlpha: Math.random() * 0.45 + 0.2,
+                    twinkleSpeed: Math.random() * 1.6 + 0.8,
+                    twinklePhase: Math.random() * Math.PI * 2,
+                    vx: (Math.random() - 0.5) * 4,
+                    vy: -(Math.random() * 4.5 + 2),
+                    isAccent: Math.random() < 0.22
+                }));
+            }
+
+            function renderFrame(now) {
+                if (document.hidden) {
+                    animId = null;
+                    return;
+                }
+
+                const dt = Math.min((now - lastTime) / 1000, 0.05);
+                lastTime = now;
+
+                ctx.clearRect(0, 0, width, height);
+
+                for (let i = 0; i < stars.length; i++) {
+                    const s = stars[i];
+                    s.x += s.vx * dt;
+                    s.y += s.vy * dt;
+                    s.twinklePhase += s.twinkleSpeed * dt;
+
+                    if (s.y < -4) {
+                        s.y = height + 4;
+                        s.x = Math.random() * width;
+                    }
+                    if (s.x < -4) s.x = width + 4;
+                    else if (s.x > width + 4) s.x = -4;
+
+                    const alpha = Math.max(0.08, Math.min(0.88, s.baseAlpha + Math.sin(s.twinklePhase) * 0.24));
+                    ctx.globalAlpha = alpha;
+                    ctx.fillStyle = s.isAccent ? '#38BDF8' : '#E4E4E7';
+                    ctx.fillRect(s.x | 0, s.y | 0, s.size, s.size);
+                }
+
+                ctx.globalAlpha = 1;
+                for (let j = 0; j < planets.length; j++) {
+                    const p = planets[j];
+                    p.phase += p.speed * dt;
+                    const px = (p.x + Math.cos(p.phase * 0.7) * p.drift - p.offset) | 0;
+                    const py = (p.y + Math.sin(p.phase) * p.drift - p.offset) | 0;
+                    ctx.drawImage(p.sprite, px, py);
+                }
+
+                animId = requestAnimationFrame(renderFrame);
+            }
+
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden && !animId) {
+                    lastTime = performance.now();
+                    animId = requestAnimationFrame(renderFrame);
+                }
+            });
+
+            let resizeTimer = null;
+            window.addEventListener('resize', () => {
+                clearTimeout(resizeTimer);
+                resizeTimer = setTimeout(resizeCanvas, 150);
+            }, { passive: true });
+
+            resizeCanvas();
+            animId = requestAnimationFrame(renderFrame);
         }
 
         function sanitizeAlias(raw) {
@@ -397,12 +923,28 @@
             state.currentTab = tab;
             ['home', 'inbox', 'saya'].forEach((t) => {
                 $(`tab-${t}`).classList.toggle('hidden', t !== tab);
-                const btn = $(`nav-${t}`);
-                btn.classList.toggle('text-azure', t === tab);
-                btn.classList.toggle('text-slate-400', t !== tab);
+
+                const mobBtn = $(`nav-${t}`);
+                if (mobBtn) {
+                    mobBtn.classList.toggle('text-accent', t === tab);
+                    mobBtn.classList.toggle('text-zinc-400', t !== tab);
+                }
+
+                const deskBtn = $(`desk-nav-${t}`);
+                if (deskBtn) {
+                    if (t === tab) {
+                        deskBtn.classList.add('bg-white/15', 'text-zinc-100', 'shadow-saas-sm');
+                        deskBtn.classList.remove('text-zinc-400');
+                    } else {
+                        deskBtn.classList.remove('bg-white/15', 'text-zinc-100', 'shadow-saas-sm');
+                        deskBtn.classList.add('text-zinc-400');
+                    }
+                }
             });
             if (tab === 'inbox') refreshInbox(false);
-            if (tab === 'saya') renderSavedAccounts();
+            if (tab === 'saya') {
+                renderSavedAccounts();
+            }
         }
 
         function setBulkCount(val) {
@@ -415,9 +957,34 @@
             document.querySelectorAll('.bulk-preset').forEach((btn) => {
                 const isMatch = parseInt(btn.dataset.bulk, 10) === num;
                 btn.className = isMatch
-                    ? 'bulk-preset py-2 rounded-lg border border-azure bg-azure/15 text-azure font-mono text-xs font-semibold transition'
-                    : 'bulk-preset py-2 rounded-lg border border-stroke bg-canvas text-slate-300 hover:border-slate-600 font-mono text-xs font-medium transition';
+                    ? 'btn-animated bulk-preset h-10 rounded-xl border border-accent/60 bg-accent/20 text-accent font-mono text-xs font-semibold'
+                    : 'btn-animated bulk-preset h-10 rounded-xl border border-white/10 bg-black/30 text-zinc-300 hover:text-white hover:border-white/25 font-mono text-xs font-medium';
             });
+        }
+
+        function renderInboxSkeleton() {
+            const container = $('inboxListContainer');
+            if (!container) return;
+            container.innerHTML = Array.from({ length: 3 }, () => `
+                <div class="px-4 py-3.5 flex items-start justify-between gap-3">
+                    <div class="min-w-0 flex-1 space-y-2">
+                        <div class="h-3 w-36 rounded-md skeleton-shimmer"></div>
+                        <div class="h-4 w-3/4 rounded-md skeleton-shimmer"></div>
+                    </div>
+                    <div class="h-3 w-12 rounded-md skeleton-shimmer shrink-0 mt-0.5"></div>
+                </div>
+            `).join('');
+        }
+
+        function renderModalBodySkeleton() {
+            $('modalBody').innerHTML = `
+                <div class="space-y-3 py-1">
+                    <div class="h-3.5 w-full rounded-md skeleton-shimmer"></div>
+                    <div class="h-3.5 w-11/12 rounded-md skeleton-shimmer"></div>
+                    <div class="h-3.5 w-4/5 rounded-md skeleton-shimmer"></div>
+                    <div class="h-12 w-44 rounded-xl skeleton-shimmer mt-4"></div>
+                </div>
+            `;
         }
 
         async function callMailApi(params) {
@@ -464,13 +1031,16 @@
 
         function updateBackendBadge(connected, labelText = '') {
             const badge = $('backendStatusBadge');
+            const dot = $('syncDot');
             if (!badge) return;
             if (connected) {
                 badge.textContent = 'Terhubung';
-                badge.className = 'font-mono text-[11px] px-2 py-0.5 rounded bg-emeraldMint/15 text-emeraldMint border border-emeraldMint/30';
+                badge.className = 'font-mono text-[11px] font-medium text-emerald-400';
+                if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 transition-colors';
             } else {
                 badge.textContent = labelText || 'Mode Pratinjau';
-                badge.className = 'font-mono text-[11px] px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30';
+                badge.className = 'font-mono text-[11px] font-medium text-amber-300';
+                if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 transition-colors';
             }
         }
 
@@ -513,8 +1083,15 @@
             const domain = getSelectedDomain();
 
             const btn = $('createBtn');
+            const originalHtml = btn.innerHTML;
             btn.disabled = true;
-            btn.classList.add('opacity-70');
+            btn.classList.add('opacity-75', 'cursor-not-allowed');
+            btn.innerHTML = `
+                <svg class="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                    <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+                </svg>
+                <span>Membuat Akun...</span>
+            `;
 
             const created = [];
             for (let i = 0; i < count; i++) {
@@ -538,7 +1115,8 @@
             }
 
             btn.disabled = false;
-            btn.classList.remove('opacity-70');
+            btn.classList.remove('opacity-75', 'cursor-not-allowed');
+            btn.innerHTML = originalHtml;
 
             if (created.length > 0) {
                 setActiveAccount(created[0].email, created[0].token, false);
@@ -556,12 +1134,17 @@
 
         async function generateRandomSingle() {
             const domain = getSelectedDomain();
+            const displayEl = $('activeEmailDisplay');
+            const prevText = displayEl.textContent;
+            displayEl.innerHTML = `<span class="inline-block h-4 w-44 rounded-md skeleton-shimmer align-middle"></span>`;
+
             const acc = await requestAccountFromServer('', domain);
             if (acc && acc.email) {
                 setActiveAccount(acc.email, acc.token, false);
                 $('bulkResultCard').classList.add('hidden');
                 showToast('Alamat acak baru dibuat', 'success');
             } else {
+                displayEl.textContent = prevText;
                 showToast('Gagal membuat akun baru', 'warn');
             }
         }
@@ -576,9 +1159,9 @@
             card.classList.remove('hidden');
             $('bulkResultTotal').textContent = accountsList.length;
             list.innerHTML = accountsList.map((acc) => `
-                <div class="flex items-center justify-between gap-2 bg-canvas border border-stroke rounded-xl px-3 py-2">
-                    <button onclick="setActiveAccount('${acc.email}', '${acc.token || ''}', true)" class="font-mono text-xs text-slate-200 hover:text-azure truncate text-left flex-1">${acc.email}</button>
-                    <button onclick="copyText('${acc.email}')" class="text-[11px] font-semibold text-azure hover:underline shrink-0">Salin</button>
+                <div class="flex items-center justify-between gap-3 bg-black/30 border border-white/10 hover:border-accent/35 hover:bg-white/[0.04] rounded-xl px-3.5 py-2.5 transition-all duration-200">
+                    <button onclick="setActiveAccount('${acc.email}', '${acc.token || ''}', true)" class="font-mono text-xs text-zinc-100 hover:text-accent truncate text-left flex-1 transition-colors">${acc.email}</button>
+                    <button onclick="copyText('${acc.email}')" class="btn-animated px-2.5 py-1 rounded-md bg-white/10 text-[11px] font-medium text-zinc-200 hover:text-accent shrink-0">Salin</button>
                 </div>
             `).join('');
         }
@@ -613,6 +1196,7 @@
             state.isFetchingInbox = true;
             const icon = $('refreshIcon');
             if (manual && icon) icon.classList.add('animate-spin');
+            renderInboxSkeleton();
 
             const data = await callMailApi({
                 action: 'inbox',
@@ -651,11 +1235,23 @@
             $('homeUnreadCount').textContent = count;
             $('navUnreadDot').classList.toggle('hidden', count === 0);
 
+            const deskBadge = $('deskUnreadBadge');
+            if (deskBadge) {
+                deskBadge.textContent = count;
+                deskBadge.classList.toggle('hidden', count === 0);
+            }
+
             if (count === 0) {
                 container.innerHTML = `
-                    <div class="p-10 text-center space-y-1.5">
-                        <p class="text-sm font-semibold text-slate-300">Belum ada email masuk</p>
-                        <p class="text-xs text-slate-500">Tekan tombol Segarkan di atas untuk mengecek inbox.</p>
+                    <div class="py-14 px-6 text-center space-y-2">
+                        <div class="w-10 h-10 rounded-xl bg-white/[0.07] border border-white/15 flex items-center justify-center text-zinc-400 mx-auto">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
+                                <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+                            </svg>
+                        </div>
+                        <p class="text-sm font-medium text-zinc-100">Belum ada email masuk</p>
+                        <p class="text-xs text-zinc-400 max-w-xs mx-auto">Kirim email atau kode OTP ke alamat aktif Anda, lalu tekan tombol Segarkan.</p>
                     </div>
                 `;
                 return;
@@ -666,12 +1262,12 @@
                 const subject = escapeHtml(m.subject || m.mail_subject || '(Tanpa Subjek)');
                 const date = escapeHtml(m.date || m.created_at || m.received_at || 'Baru saja');
                 return `
-                    <button onclick="openMessage(${idx})" class="w-full text-left p-4 hover:bg-panelHover transition flex items-start justify-between gap-3">
-                        <div class="min-w-0 flex-1">
-                            <p class="font-mono text-xs text-azure truncate">${sender}</p>
-                            <p class="text-sm font-semibold text-slate-100 truncate mt-0.5">${subject}</p>
+                    <button onclick="openMessage(${idx})" class="w-full text-left px-4 py-3.5 hover:bg-white/[0.07] active:bg-white/[0.09] transition-all duration-200 flex items-start justify-between gap-3 group">
+                        <div class="min-w-0 flex-1 space-y-0.5 transition-transform duration-200 group-hover:translate-x-0.5">
+                            <p class="font-mono text-xs text-accent truncate">${sender}</p>
+                            <p class="text-sm font-medium text-zinc-100 group-hover:text-white truncate">${subject}</p>
                         </div>
-                        <span class="text-[11px] font-mono text-slate-400 shrink-0">${date}</span>
+                        <span class="text-[11px] font-mono text-zinc-400 shrink-0 pt-0.5">${date}</span>
                     </button>
                 `;
             }).join('');
@@ -688,7 +1284,8 @@
             let bodyText = msg.body_text || msg.body || msg.text || msg.body_html || msg.html || '';
             const msgId = msg.id || msg.messageId || msg.message_id;
             if (!bodyText && msgId) {
-                $('modalBody').textContent = 'Memuat isi pesan...';
+                $('modalOtpBar').classList.add('hidden');
+                renderModalBodySkeleton();
                 $('messageModal').classList.remove('hidden');
                 const detail = await callMailApi({
                     action: 'read',
@@ -726,71 +1323,87 @@
         function renderSavedAccounts() {
             const list = $('savedAccountsList');
             $('savedAccountsCount').textContent = state.accounts.length;
+            if ($('sayaTotalAccounts')) $('sayaTotalAccounts').textContent = state.accounts.length;
+            if ($('sayaTotalDomains')) $('sayaTotalDomains').textContent = MAILKU_CONFIG.DOMAINS.length;
             if (!state.accounts.length) {
-                list.innerHTML = `<p class="text-xs text-slate-500 py-4 text-center">Belum ada riwayat akun di sesi ini.</p>`;
+                list.innerHTML = `<p class="text-xs text-zinc-500 py-6 text-center">Belum ada riwayat akun di sesi ini.</p>`;
                 return;
             }
             list.innerHTML = state.accounts.map((acc) => {
                 const isActive = acc.email === state.activeEmail;
                 return `
-                    <div class="flex items-center justify-between gap-2 p-3 rounded-xl border ${isActive ? 'bg-azure/10 border-azure/40' : 'bg-canvas border-stroke'}">
+                    <div class="flex items-center justify-between gap-3 p-3 rounded-xl border transition-all duration-200 hover:-translate-y-0.5 ${isActive ? 'bg-accent/15 border-accent/45 shadow-[0_6px_18px_-6px_rgba(56,189,248,0.28)]' : 'bg-black/30 border-white/10 hover:border-accent/35 hover:bg-white/[0.04]'}">
                         <button onclick="setActiveAccount('${acc.email}', '${acc.token || ''}', true)" class="min-w-0 flex-1 text-left">
-                            <p class="font-mono text-xs font-semibold ${isActive ? 'text-azure' : 'text-slate-200'} truncate">${acc.email}</p>
-                            <p class="text-[10px] text-slate-500 mt-0.5">${acc.time || ''}${isActive ? ' • Sedang Aktif' : ''}</p>
+                            <p class="font-mono text-xs font-medium ${isActive ? 'text-accent' : 'text-zinc-100'} truncate">${acc.email}</p>
+                            <p class="text-[11px] text-zinc-400 mt-0.5">${acc.time || ''}${isActive ? ' • Sedang Aktif' : ''}</p>
                         </button>
-                        <button onclick="copyText('${acc.email}')" class="px-2.5 py-1 rounded-lg bg-panel border border-stroke text-[11px] font-semibold text-slate-300 hover:text-azure">Salin</button>
+                        <button onclick="copyText('${acc.email}')" class="btn-animated h-8 px-3 rounded-lg bg-white/10 border border-white/15 text-[11px] font-medium text-zinc-200 hover:text-accent shrink-0">Salin</button>
                     </div>
                 `;
             }).join('');
         }
 
-        function clearSavedAccounts() {
-            state.accounts = state.activeEmail ? [{ email: state.activeEmail, token: state.activeToken, time: 'Aktif' }] : [];
-            saveState();
-            renderSavedAccounts();
-            showToast('Riwayat akun dibersihkan');
+        function exportSavedAccounts() {
+            if (!state.accounts.length) {
+                showToast('Belum ada akun untuk diekspor', 'warn');
+                return;
+            }
+            const content = state.accounts.map(a => a.email).join('\n');
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `mailku-accounts-${new Date().toISOString().slice(0, 10)}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showToast(`${state.accounts.length} akun diekspor ke .txt`, 'success');
         }
 
-        function toggleAutoSync() {
-            state.autoSync = !state.autoSync;
-            const dot = $('syncDot');
-            const label = $('syncLabel');
-            if (state.autoSync) {
-                dot.className = 'w-2 h-2 rounded-full bg-azure';
-                label.textContent = 'Auto 30d';
-                showToast('Sinkronisasi otomatis aktif (setiap 30 detik)');
-            } else {
-                dot.className = 'w-2 h-2 rounded-full bg-slate-600';
-                label.textContent = 'Hemat Kuota';
-                showToast('Mode hemat kuota aktif (cek manual)', 'warn');
-            }
+        function clearSavedAccounts() {
+            state.accounts = state.activeEmail ? [{
+                email: state.activeEmail,
+                token: state.activeToken,
+                time: 'Aktif'
+            }] : [];
+            saveState();
+            renderSavedAccounts();
+            showToast('Riwayat sesi dibersihkan');
         }
 
         function escapeHtml(str) {
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;');
+            return String(str).replace(/[&<>"']/g, (m) => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
         }
 
         function stripHtml(html) {
             const tmp = document.createElement('div');
-            tmp.innerHTML = html;
-            return tmp.textContent || tmp.innerText || '';
+            tmp.innerHTML = String(html);
+            return (tmp.textContent || tmp.innerText || '').trim();
         }
 
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !$('messageModal').classList.contains('hidden')) {
+                closeMessageModal();
+            }
+        });
+
+        $('messageModal')?.addEventListener('click', (e) => {
+            if (e.target === $('messageModal')) closeMessageModal();
+        });
+
         window.addEventListener('DOMContentLoaded', () => {
+            initSpaceStarfield();
             loadState();
+
             if (state.activeEmail && state.activeToken) {
                 setActiveAccount(state.activeEmail, state.activeToken, false);
             } else {
                 $('activeEmailDisplay').textContent = 'Tekan tombol buat akun di bawah';
                 $('inboxActiveEmail').textContent = 'Belum ada akun aktif';
             }
-            state.pollTimer = setInterval(() => {
-                if (state.autoSync && state.currentTab === 'inbox') refreshInbox(false);
-            }, MAILKU_CONFIG.POLL_INTERVAL_MS);
         });
     </script>
 </body>
