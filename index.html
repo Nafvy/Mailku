@@ -369,14 +369,23 @@
 
             <!-- Active Address Card -->
             <div class="liquid-glass card-hover rounded-2xl p-5 space-y-4">
-                <div class="flex items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
                         <span class="text-xs font-medium text-zinc-300">Alamat Email Aktif</span>
                     </div>
-                    <span id="activeAccountBadge" class="inline-flex items-center gap-1.5 text-[11px] font-mono font-medium px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                        Siap Menerima
-                    </span>
+                    <div class="flex items-center gap-2">
+                        <span id="activeExpiryBadge" title="Sisa masa aktif alamat email dari server" class="hidden inline-flex items-center gap-1.5 text-[11px] font-mono font-medium px-2.5 py-1 rounded-full bg-white/[0.07] text-zinc-200 border border-white/15">
+                            <svg class="w-3 h-3 text-accent shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10" />
+                                <polyline points="12 6 12 12 16 14" />
+                            </svg>
+                            <span id="activeExpiryText">-</span>
+                        </span>
+                        <span id="activeAccountBadge" class="inline-flex items-center gap-1.5 text-[11px] font-mono font-medium px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">
+                            <span id="activeAccountDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                            <span id="activeAccountStatusText">Siap Menerima</span>
+                        </span>
+                    </div>
                 </div>
 
                 <!-- Address Display & Primary Copy Action -->
@@ -670,241 +679,207 @@
 
     <!-- ==================== APPLICATION LOGIC ==================== -->
     <script>
+        // Durasi masa aktif resmi tiap domain dari respon API Sylvatica (forward_max_seconds)
+        const DOMAIN_MAX_SECONDS = {
+            'bwmyga.com': 7776000,
+            'ruutukf.com': 7772400,
+            'gmeenramy.com': 7776000,
+            'olipii.com': 7776000,
+            'ooynib.com': 7776000,
+            'tarpany.com': 7776000,
+            'ripelane.com': 7776000
+        };
+
         const state = {
             currentTab: 'home',
             activeEmail: '',
             activeToken: '',
+            activeExpiresAt: 0,
             accounts: [],
+            bulkResults: [],
             messages: [],
-            isFetchingInbox: false,
-            isDemoFallback: false,
-            rateLimitUntil: 0,
-            toastTimer: null
+            detectedOtp: '',
+            expiryTimer: null,
+            backendConnected: false
         };
 
         const $ = (id) => document.getElementById(id);
 
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function stripHtml(html) {
+            const tmp = document.createElement('div');
+            tmp.innerHTML = String(html ?? '');
+            return (tmp.textContent || tmp.innerText || '').trim();
+        }
+
+        function randomAlias(len = 8) {
+            const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+            let res = '';
+            for (let i = 0; i < len; i++) {
+                res += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return res;
+        }
+
+        let toastTimeout = null;
         function showToast(msg, type = 'info') {
             const box = $('toastBox');
             const dot = $('toastDot');
-            $('toastMessage').textContent = msg;
+            const text = $('toastMessage');
+            if (!box || !text) return;
+
+            text.textContent = msg;
             dot.className = 'w-2 h-2 rounded-full ' + (
-                type === 'success' ? 'bg-emerald-400' :
-                type === 'warn' ? 'bg-amber-400' : 'bg-accent'
+                type === 'error' ? 'bg-danger' :
+                type === 'success' ? 'bg-success' : 'bg-accent'
             );
+
             box.classList.remove('hidden');
-            clearTimeout(state.toastTimer);
-            state.toastTimer = setTimeout(() => box.classList.add('hidden'), 2600);
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                box.classList.add('hidden');
+            }, 2600);
         }
 
-        // ==================== ULTRA-LIGHTWEIGHT 60FPS STARFIELD & CACHED 7 PLANETS ENGINE ====================
-        function initSpaceStarfield() {
-            const canvas = $('spaceStarfield');
-            if (!canvas) return;
-            const ctx = canvas.getContext('2d', { alpha: true, desynchronized: true });
-            if (!ctx) return;
-
-            let width = 0;
-            let height = 0;
-            let stars = [];
-            let planets = [];
-            let lastTime = performance.now();
-            let animId = null;
-            const isMobile = window.innerWidth < 640;
-            const dpr = isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
-
-            const planetPresets = [
-                { rx: 0.12, ry: 0.16, r: 9, c1: '#E4E4E7', c2: '#52525B', glow: 'rgba(228,228,231,0.16)', speed: 0.22, phase: 0.4, drift: 7, ring: false },
-                { rx: 0.84, ry: 0.19, r: 14, c1: '#FDE68A', c2: '#B45309', glow: 'rgba(245,158,11,0.22)', speed: 0.17, phase: 1.5, drift: 10, ring: false },
-                { rx: 0.18, ry: 0.48, r: 16, c1: '#7DD3FC', c2: '#0369A1', glow: 'rgba(56,189,248,0.26)', speed: 0.15, phase: 2.3, drift: 11, ring: false },
-                { rx: 0.88, ry: 0.52, r: 12, c1: '#FDA4AF', c2: '#9F1239', glow: 'rgba(244,63,94,0.20)', speed: 0.20, phase: 3.1, drift: 9, ring: false },
-                { rx: 0.14, ry: 0.80, r: 24, c1: '#FED7AA', c2: '#9A3412', glow: 'rgba(251,146,60,0.22)', speed: 0.11, phase: 4.2, drift: 12, ring: false, bands: true },
-                { rx: 0.78, ry: 0.78, r: 20, c1: '#FEF08A', c2: '#854D0E', glow: 'rgba(250,204,21,0.22)', speed: 0.13, phase: 5.0, drift: 11, ring: true, ringColor: 'rgba(253, 224, 71, 0.36)' },
-                { rx: 0.48, ry: 0.12, r: 15, c1: '#A5F3FC', c2: '#155E75', glow: 'rgba(34,211,238,0.25)', speed: 0.16, phase: 5.8, drift: 8, ring: true, ringColor: 'rgba(103, 232, 249, 0.32)' }
-            ];
-
-            // Pre-render each planet once onto an offscreen sprite canvas (zero per-frame gradient overhead!)
-            function createPlanetSprite(p, radius) {
-                const pad = Math.ceil(radius * 2.6);
-                const size = pad * 2;
-                const off = document.createElement('canvas');
-                off.width = size;
-                off.height = size;
-                const octx = off.getContext('2d');
-                const cx = pad;
-                const cy = pad;
-
-                const halo = octx.createRadialGradient(cx, cy, radius * 0.5, cx, cy, radius * 2.4);
-                halo.addColorStop(0, p.glow);
-                halo.addColorStop(1, 'rgba(0,0,0,0)');
-                octx.fillStyle = halo;
-                octx.beginPath();
-                octx.arc(cx, cy, radius * 2.4, 0, Math.PI * 2);
-                octx.fill();
-
-                if (p.ring) {
-                    octx.save();
-                    octx.translate(cx, cy);
-                    octx.rotate(-0.36);
-                    octx.strokeStyle = p.ringColor;
-                    octx.lineWidth = Math.max(1.8, radius * 0.16);
-                    octx.beginPath();
-                    octx.ellipse(0, 0, radius * 2.1, radius * 0.55, 0, Math.PI, Math.PI * 2);
-                    octx.stroke();
-                    octx.restore();
-                }
-
-                const sphereGrad = octx.createRadialGradient(
-                    cx - radius * 0.35,
-                    cy - radius * 0.35,
-                    radius * 0.12,
-                    cx,
-                    cy,
-                    radius
-                );
-                sphereGrad.addColorStop(0, p.c1);
-                sphereGrad.addColorStop(0.68, p.c2);
-                sphereGrad.addColorStop(1, '#09090B');
-
-                octx.save();
-                octx.beginPath();
-                octx.arc(cx, cy, radius, 0, Math.PI * 2);
-                octx.fillStyle = sphereGrad;
-                octx.fill();
-
-                if (p.bands) {
-                    octx.clip();
-                    octx.fillStyle = 'rgba(255, 255, 255, 0.08)';
-                    octx.fillRect(cx - radius, cy - radius * 0.32, radius * 2, radius * 0.16);
-                    octx.fillRect(cx - radius, cy + radius * 0.18, radius * 2, radius * 0.14);
-                }
-                octx.restore();
-
-                if (p.ring) {
-                    octx.save();
-                    octx.translate(cx, cy);
-                    octx.rotate(-0.36);
-                    octx.strokeStyle = p.ringColor;
-                    octx.lineWidth = Math.max(1.8, radius * 0.16);
-                    octx.beginPath();
-                    octx.ellipse(0, 0, radius * 2.1, radius * 0.55, 0, 0, Math.PI);
-                    octx.stroke();
-                    octx.restore();
-                }
-
-                return { canvas: off, offset: pad };
+        async function copyText(text, successMsg = 'Disalin ke papan klip') {
+            if (!text) return;
+            try {
+                await navigator.clipboard.writeText(text);
+                showToast(successMsg, 'success');
+            } catch (_) {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast(successMsg, 'success');
             }
+        }
 
-            function resizeCanvas() {
-                width = window.innerWidth;
-                height = window.innerHeight;
-                canvas.width = Math.floor(width * dpr);
-                canvas.height = Math.floor(height * dpr);
-                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        function updateBackendBadge(connected, labelText = '') {
+            state.backendConnected = connected;
+            const dot = $('syncDot');
+            const label = $('backendStatusBadge');
+            if (!dot || !label) return;
 
-                const mobileNow = width < 640;
-                const scale = mobileNow ? 0.72 : 1;
-                planets = planetPresets.map((p) => {
-                    const radius = p.r * scale;
-                    const sprite = createPlanetSprite(p, radius);
-                    return {
-                        ...p,
-                        x: width * p.rx,
-                        y: height * p.ry,
-                        radius,
-                        sprite: sprite.canvas,
-                        offset: sprite.offset
-                    };
-                });
-
-                const targetCount = mobileNow
-                    ? 36
-                    : Math.min(85, Math.max(45, Math.floor((width * height) / 16000)));
-                stars = Array.from({ length: targetCount }, () => ({
-                    x: Math.random() * width,
-                    y: Math.random() * height,
-                    size: Math.random() < 0.35 ? 2 : 1.3,
-                    baseAlpha: Math.random() * 0.45 + 0.2,
-                    twinkleSpeed: Math.random() * 1.6 + 0.8,
-                    twinklePhase: Math.random() * Math.PI * 2,
-                    vx: (Math.random() - 0.5) * 4,
-                    vy: -(Math.random() * 4.5 + 2),
-                    isAccent: Math.random() < 0.22
-                }));
+            if (connected) {
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 transition-colors';
+                label.className = 'font-mono text-[11px] font-medium text-emerald-300';
+                label.textContent = labelText || 'Terhubung';
+            } else {
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 transition-colors';
+                label.className = 'font-mono text-[11px] font-medium text-amber-300';
+                label.textContent = labelText || 'Menunggu';
             }
+        }
 
-            function renderFrame(now) {
-                if (document.hidden) {
-                    animId = null;
-                    return;
-                }
-
-                const dt = Math.min((now - lastTime) / 1000, 0.05);
-                lastTime = now;
-
-                ctx.clearRect(0, 0, width, height);
-
-                for (let i = 0; i < stars.length; i++) {
-                    const s = stars[i];
-                    s.x += s.vx * dt;
-                    s.y += s.vy * dt;
-                    s.twinklePhase += s.twinkleSpeed * dt;
-
-                    if (s.y < -4) {
-                        s.y = height + 4;
-                        s.x = Math.random() * width;
+        function parseExpirationTimestamp(apiObj, email) {
+            const now = Date.now();
+            if (apiObj && typeof apiObj === 'object') {
+                const directExp = apiObj.expires_at ?? apiObj.expired_at ?? apiObj.expire_at ?? apiObj.expiresAt;
+                if (directExp) {
+                    const num = Number(directExp);
+                    if (!Number.isNaN(num) && num > 0) {
+                        return num < 1e12 ? num * 1000 : num;
                     }
-                    if (s.x < -4) s.x = width + 4;
-                    else if (s.x > width + 4) s.x = -4;
-
-                    const alpha = Math.max(0.08, Math.min(0.88, s.baseAlpha + Math.sin(s.twinklePhase) * 0.24));
-                    ctx.globalAlpha = alpha;
-                    ctx.fillStyle = s.isAccent ? '#38BDF8' : '#E4E4E7';
-                    ctx.fillRect(s.x | 0, s.y | 0, s.size, s.size);
+                    const parsedDate = Date.parse(String(directExp));
+                    if (!Number.isNaN(parsedDate) && parsedDate > now) {
+                        return parsedDate;
+                    }
                 }
-
-                ctx.globalAlpha = 1;
-                for (let j = 0; j < planets.length; j++) {
-                    const p = planets[j];
-                    p.phase += p.speed * dt;
-                    const px = (p.x + Math.cos(p.phase * 0.7) * p.drift - p.offset) | 0;
-                    const py = (p.y + Math.sin(p.phase) * p.drift - p.offset) | 0;
-                    ctx.drawImage(p.sprite, px, py);
+                const ttlSeconds = Number(
+                    apiObj.forward_max_seconds ?? apiObj.ttl ?? apiObj.expires_in ?? apiObj.max_age ?? 0
+                );
+                if (ttlSeconds > 0) {
+                    return now + ttlSeconds * 1000;
                 }
+            }
+            const domain = (email.split('@')[1] || MAILKU_CONFIG.DEFAULT_DOMAIN).toLowerCase();
+            const fallbackSec = DOMAIN_MAX_SECONDS[domain] || 7776000;
+            return now + fallbackSec * 1000;
+        }
 
-                animId = requestAnimationFrame(renderFrame);
+        function formatRemainingTime(expiresAt) {
+            if (!expiresAt || expiresAt <= 0) return { expired: false, label: '' };
+            const diffMs = expiresAt - Date.now();
+            if (diffMs <= 0) {
+                return { expired: true, label: 'Expired' };
+            }
+            const totalSec = Math.floor(diffMs / 1000);
+            const days = Math.floor(totalSec / 86400);
+            const hours = Math.floor((totalSec % 86400) / 3600);
+            const mins = Math.floor((totalSec % 3600) / 60);
+            const secs = totalSec % 60;
+
+            if (days > 0) {
+                return { expired: false, label: `Sisa ${days}h ${hours}j` };
+            }
+            if (hours > 0) {
+                return { expired: false, label: `Sisa ${hours}j ${mins}m` };
+            }
+            return { expired: false, label: `Sisa ${mins}m ${secs}d` };
+        }
+
+        function updateExpiryDisplay() {
+            const badge = $('activeExpiryBadge');
+            const text = $('activeExpiryText');
+            const statusBadge = $('activeAccountBadge');
+            const statusDot = $('activeAccountDot');
+            const statusText = $('activeAccountStatusText');
+
+            if (!state.activeEmail || !state.activeExpiresAt) {
+                if (badge) badge.classList.add('hidden');
+                return;
             }
 
-            document.addEventListener('visibilitychange', () => {
-                if (!document.hidden && !animId) {
-                    lastTime = performance.now();
-                    animId = requestAnimationFrame(renderFrame);
+            const info = formatRemainingTime(state.activeExpiresAt);
+            if (badge && text) {
+                badge.classList.remove('hidden');
+                text.textContent = info.label;
+                if (info.expired) {
+                    badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-mono font-medium px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-300 border border-rose-400/30';
+                } else {
+                    badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-mono font-medium px-2.5 py-1 rounded-full bg-white/[0.07] text-zinc-200 border border-white/15';
                 }
-            });
+            }
 
-            let resizeTimer = null;
-            window.addEventListener('resize', () => {
-                clearTimeout(resizeTimer);
-                resizeTimer = setTimeout(resizeCanvas, 150);
-            }, { passive: true });
-
-            resizeCanvas();
-            animId = requestAnimationFrame(renderFrame);
+            if (statusBadge && statusDot && statusText) {
+                if (info.expired) {
+                    statusBadge.className = 'inline-flex items-center gap-1.5 text-[11px] font-mono font-medium px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-300 border border-rose-400/25';
+                    statusDot.className = 'w-1.5 h-1.5 rounded-full bg-rose-400';
+                    statusText.textContent = 'Kedaluwarsa';
+                } else {
+                    statusBadge.className = 'inline-flex items-center gap-1.5 text-[11px] font-mono font-medium px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/25';
+                    statusDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+                    statusText.textContent = 'Siap Menerima';
+                }
+            }
         }
 
-        function sanitizeAlias(raw) {
-            return raw.toLowerCase().trim().split('@')[0].replace(/[^a-z0-9._-]/g, '');
-        }
-
-        function getSelectedDomain() {
-            return $('domainSelect')?.value || MAILKU_CONFIG.DEFAULT_DOMAIN;
+        function startExpiryTicker() {
+            clearInterval(state.expiryTimer);
+            state.expiryTimer = setInterval(() => {
+                updateExpiryDisplay();
+            }, 1000);
         }
 
         function saveState() {
             try {
-                localStorage.setItem('mailku_accounts_v3', JSON.stringify(state.accounts));
+                localStorage.setItem('mailku_accounts_v3', JSON.stringify(state.accounts.slice(0, 60)));
                 localStorage.setItem('mailku_active_v3', state.activeEmail);
                 localStorage.setItem('mailku_token_v3', state.activeToken);
+                localStorage.setItem('mailku_expires_v3', String(state.activeExpiresAt || 0));
             } catch (_) {}
         }
 
@@ -913,16 +888,59 @@
                 const saved = JSON.parse(localStorage.getItem('mailku_accounts_v3') || '[]');
                 const active = localStorage.getItem('mailku_active_v3') || '';
                 const token = localStorage.getItem('mailku_token_v3') || '';
+                const expiresAt = Number(localStorage.getItem('mailku_expires_v3') || '0');
                 if (Array.isArray(saved)) state.accounts = saved;
                 if (active) state.activeEmail = active;
                 if (token) state.activeToken = token;
+                if (expiresAt > 0) state.activeExpiresAt = expiresAt;
             } catch (_) {}
         }
 
-        function switchTab(tab) {
+        function syncUrlRoute(tab, email = state.activeEmail, replace = false) {
+            try {
+                let targetPath = '/';
+                if (tab === 'inbox') {
+                    targetPath = email
+                        ? `/inbox/${encodeURIComponent(email)}`
+                        : '/inbox';
+                } else if (tab === 'saya') {
+                    targetPath = '/saya';
+                } else {
+                    targetPath = '/home';
+                }
+
+                if (window.location.pathname !== targetPath) {
+                    const method = replace ? 'replaceState' : 'pushState';
+                    window.history[method]({ tab, email }, '', targetPath);
+                }
+            } catch (_) {}
+        }
+
+        function parseUrlRoute() {
+            const rawPath = window.location.pathname.replace(/^\/+|\/+$/g, '');
+            if (!rawPath) return { tab: 'home', email: '' };
+
+            const segments = rawPath.split('/');
+            const section = (segments[0] || '').toLowerCase();
+
+            if (section === 'inbox') {
+                const routeEmail = segments[1] ? decodeURIComponent(segments.slice(1).join('/')).trim() : '';
+                return { tab: 'inbox', email: routeEmail };
+            }
+            if (section === 'saya' || section === 'akun') {
+                return { tab: 'saya', email: '' };
+            }
+            if (section === 'home' || section === 'buat') {
+                return { tab: 'home', email: '' };
+            }
+            return { tab: 'home', email: '' };
+        }
+
+        function switchTab(tab, skipHistory = false) {
             state.currentTab = tab;
             ['home', 'inbox', 'saya'].forEach((t) => {
-                $(`tab-${t}`).classList.toggle('hidden', t !== tab);
+                const panel = $(`tab-${t}`);
+                if (panel) panel.classList.toggle('hidden', t !== tab);
 
                 const mobBtn = $(`nav-${t}`);
                 if (mobBtn) {
@@ -941,6 +959,9 @@
                     }
                 }
             });
+            if (!skipHistory) {
+                syncUrlRoute(tab, state.activeEmail, false);
+            }
             if (tab === 'inbox') refreshInbox(false);
             if (tab === 'saya') {
                 renderSavedAccounts();
@@ -948,113 +969,43 @@
         }
 
         function setBulkCount(val) {
-            $('bulkCountInput').value = val;
-            syncBulkPreset(val);
+            const num = Math.max(1, Math.min(20, parseInt(val, 10) || 1));
+            $('bulkCountInput').value = num;
+            syncBulkPreset(num);
         }
 
         function syncBulkPreset(val) {
-            const num = Math.max(1, Math.min(20, parseInt(val || '1', 10)));
+            const num = parseInt(val, 10);
             document.querySelectorAll('.bulk-preset').forEach((btn) => {
-                const isMatch = parseInt(btn.dataset.bulk, 10) === num;
-                btn.className = isMatch
-                    ? 'btn-animated bulk-preset h-10 rounded-xl border border-accent/60 bg-accent/20 text-accent font-mono text-xs font-semibold'
-                    : 'btn-animated bulk-preset h-10 rounded-xl border border-white/10 bg-black/30 text-zinc-300 hover:text-white hover:border-white/25 font-mono text-xs font-medium';
+                const target = parseInt(btn.dataset.bulk, 10);
+                if (target === num) {
+                    btn.className = 'btn-animated bulk-preset h-10 rounded-xl border border-accent/60 bg-accent/20 text-accent font-mono text-xs font-semibold';
+                } else {
+                    btn.className = 'btn-animated bulk-preset h-10 rounded-xl border border-white/10 bg-black/30 text-zinc-300 hover:text-white hover:border-white/25 font-mono text-xs font-medium';
+                }
             });
         }
 
-        function renderInboxSkeleton() {
-            const container = $('inboxListContainer');
-            if (!container) return;
-            container.innerHTML = Array.from({ length: 3 }, () => `
-                <div class="px-4 py-3.5 flex items-start justify-between gap-3">
-                    <div class="min-w-0 flex-1 space-y-2">
-                        <div class="h-3 w-36 rounded-md skeleton-shimmer"></div>
-                        <div class="h-4 w-3/4 rounded-md skeleton-shimmer"></div>
-                    </div>
-                    <div class="h-3 w-12 rounded-md skeleton-shimmer shrink-0 mt-0.5"></div>
-                </div>
-            `).join('');
-        }
-
-        function renderModalBodySkeleton() {
-            $('modalBody').innerHTML = `
-                <div class="space-y-3 py-1">
-                    <div class="h-3.5 w-full rounded-md skeleton-shimmer"></div>
-                    <div class="h-3.5 w-11/12 rounded-md skeleton-shimmer"></div>
-                    <div class="h-3.5 w-4/5 rounded-md skeleton-shimmer"></div>
-                    <div class="h-12 w-44 rounded-xl skeleton-shimmer mt-4"></div>
-                </div>
-            `;
-        }
-
-        async function callMailApi(params) {
-            if (Date.now() < state.rateLimitUntil) {
-                return null;
-            }
-
-            const url = new URL(MAILKU_CONFIG.BACKEND_ENDPOINT, window.location.origin);
-            Object.entries(params).forEach(([k, v]) => {
-                if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, v);
-            });
-
-            try {
-                const res = await fetch(url.toString(), {
-                    method: 'GET',
-                    headers: { 'Accept': 'application/json' }
-                });
-                const data = await res.json().catch(() => null);
-                if (res.status === 429) {
-                    state.rateLimitUntil = Date.now() + 20000;
-                    updateBackendBadge(false, 'Limit 429 (Tunggu 20d)');
-                    showToast('Terlalu banyak request (429), jeda otomatis 20 detik...', 'warn');
-                    return null;
-                }
-                if (!res.ok) {
-                    updateBackendBadge(false, `Error ${res.status}`);
-                    if (data?.message) showToast(data.message, 'warn');
-                    return null;
-                }
-                if (data && data.status === false) {
-                    updateBackendBadge(false, 'Gagal / Limit');
-                    if (data.message) showToast(data.message, 'warn');
-                    return null;
-                }
-                state.isDemoFallback = false;
-                updateBackendBadge(true);
-                return data;
-            } catch (err) {
-                state.isDemoFallback = true;
-                updateBackendBadge(false, 'Gagal Konek');
-                return null;
-            }
-        }
-
-        function updateBackendBadge(connected, labelText = '') {
-            const badge = $('backendStatusBadge');
-            const dot = $('syncDot');
-            if (!badge) return;
-            if (connected) {
-                badge.textContent = 'Terhubung';
-                badge.className = 'font-mono text-[11px] font-medium text-emerald-400';
-                if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 transition-colors';
-            } else {
-                badge.textContent = labelText || 'Mode Pratinjau';
-                badge.className = 'font-mono text-[11px] font-medium text-amber-300';
-                if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 transition-colors';
-            }
-        }
-
-        function setActiveAccount(email, token = '', shouldSwitchInbox = false) {
+        function setActiveAccount(email, token = '', shouldSwitchInbox = false, expiresAtOverride = 0) {
             state.activeEmail = email;
             state.activeToken = token || '';
             $('activeEmailDisplay').textContent = email;
             $('inboxActiveEmail').textContent = email;
 
             const existingIdx = state.accounts.findIndex(a => a.email === email);
+            const resolvedExpiresAt = expiresAtOverride
+                || (existingIdx >= 0 && state.accounts[existingIdx].expiresAt ? state.accounts[existingIdx].expiresAt : 0)
+                || parseExpirationTimestamp(null, email);
+
+            state.activeExpiresAt = resolvedExpiresAt;
+
             const entry = {
                 email,
                 token: token || (existingIdx >= 0 ? state.accounts[existingIdx].token : ''),
-                time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+                expiresAt: resolvedExpiresAt,
+                time: existingIdx >= 0 && state.accounts[existingIdx].time
+                    ? state.accounts[existingIdx].time
+                    : new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
             };
             if (existingIdx >= 0) {
                 state.accounts[existingIdx] = entry;
@@ -1062,186 +1013,232 @@
                 state.accounts.unshift(entry);
             }
             saveState();
+            updateExpiryDisplay();
             renderSavedAccounts();
-            if (shouldSwitchInbox) switchTab('inbox');
+            if (shouldSwitchInbox) {
+                switchTab('inbox');
+            } else {
+                syncUrlRoute(state.currentTab, email, false);
+            }
         }
 
         async function requestAccountFromServer(alias, domain) {
-            const data = await callMailApi({ action: 'create', alias, domain });
-            if (!data) return null;
-            const resObj = data.result || data.data || data;
-            const email = resObj?.email || data.email || '';
-            const token = resObj?.token || data.token || '';
-            if (!email) return null;
-            return { email, token };
+            const url = new URL(MAILKU_CONFIG.BACKEND_ENDPOINT);
+            url.searchParams.set('action', 'create');
+            if (alias) url.searchParams.set('alias', alias);
+            if (domain) url.searchParams.set('domain', domain);
+
+            const res = await fetch(url.toString(), {
+                headers: { Accept: 'application/json' }
+            });
+            const data = await res.json();
+            if (!res.ok || data?.status === false) {
+                throw new Error(data?.message || 'Gagal membuat akun email di server');
+            }
+
+            updateBackendBadge(true, 'Terhubung');
+            const node = data?.result || data?.data || data || {};
+            const email = String(node.email || data.email || `${alias || randomAlias()}@${domain}`).toLowerCase();
+            const token = String(node.token || data.token || '');
+            const expiresAt = parseExpirationTimestamp(node, email);
+            return { email, token, expiresAt };
         }
 
         async function handleCreateAccounts() {
-            const rawAlias = $('customAliasInput').value;
-            const cleanAlias = sanitizeAlias(rawAlias);
-            const count = Math.max(1, Math.min(20, parseInt($('bulkCountInput').value || '1', 10)));
-            const domain = getSelectedDomain();
-
             const btn = $('createBtn');
-            const originalHtml = btn.innerHTML;
+            const rawAlias = $('customAliasInput').value.trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+            const domain = $('domainSelect').value || MAILKU_CONFIG.DEFAULT_DOMAIN;
+            const count = Math.max(1, Math.min(20, parseInt($('bulkCountInput').value, 10) || 1));
+
+            const origHtml = btn.innerHTML;
             btn.disabled = true;
-            btn.classList.add('opacity-75', 'cursor-not-allowed');
             btn.innerHTML = `
-                <svg class="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
-                    <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+                <svg class="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+                    <circle cx="12" cy="12" r="9" stroke-opacity="0.25"></circle>
+                    <path d="M21 12a9 9 0 0 0-9-9" stroke-linecap="round"></path>
                 </svg>
-                <span>Membuat Akun...</span>
+                <span>Membuat ${count > 1 ? count + ' Akun...' : 'Akun...'}</span>
             `;
 
-            const created = [];
-            for (let i = 0; i < count; i++) {
-                if (i > 0) await new Promise(r => setTimeout(r, 650));
-                const alias = cleanAlias
-                    ? (count === 1 ? cleanAlias : `${cleanAlias}${i + 1}`)
-                    : '';
-
-                const acc = await requestAccountFromServer(alias, domain);
-                if (acc && acc.email) {
-                    created.push(acc);
-                    const existingIdx = state.accounts.findIndex(a => a.email === acc.email);
-                    const entry = {
-                        email: acc.email,
-                        token: acc.token,
-                        time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
-                    };
-                    if (existingIdx >= 0) state.accounts[existingIdx] = entry;
-                    else state.accounts.unshift(entry);
+            try {
+                const createdList = [];
+                for (let i = 0; i < count; i++) {
+                    const aliasForReq = rawAlias
+                        ? (count === 1 ? rawAlias : `${rawAlias}${i + 1}`)
+                        : '';
+                    const acc = await requestAccountFromServer(aliasForReq, domain);
+                    createdList.push(acc);
+                    setActiveAccount(acc.email, acc.token, false, acc.expiresAt);
                 }
-            }
 
-            btn.disabled = false;
-            btn.classList.remove('opacity-75', 'cursor-not-allowed');
-            btn.innerHTML = originalHtml;
+                if (createdList.length > 0) {
+                    const latest = createdList[createdList.length - 1];
+                    setActiveAccount(latest.email, latest.token, false, latest.expiresAt);
+                    state.messages = [];
+                    updateUnreadCounters(0);
+                }
 
-            if (created.length > 0) {
-                setActiveAccount(created[0].email, created[0].token, false);
-                renderBulkResults(created);
-                showToast(
-                    created.length > 1
-                        ? `${created.length} akun email berhasil dibuat`
-                        : `Email aktif: ${created[0].email}`,
-                    'success'
-                );
-            } else {
-                showToast('Gagal membuat akun dari server, cek kuota API', 'warn');
+                if (count > 1) {
+                    state.bulkResults = createdList;
+                    renderBulkResults();
+                    showToast(`${createdList.length} akun berhasil dibuat!`, 'success');
+                } else {
+                    $('bulkResultCard').classList.add('hidden');
+                    showToast('Alamat email siap digunakan!', 'success');
+                }
+            } catch (err) {
+                updateBackendBadge(false, 'Gangguan');
+                showToast(err.message || 'Gagal menghubungi server', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
             }
         }
 
         async function generateRandomSingle() {
-            const domain = getSelectedDomain();
-            const displayEl = $('activeEmailDisplay');
-            const prevText = displayEl.textContent;
-            displayEl.innerHTML = `<span class="inline-block h-4 w-44 rounded-md skeleton-shimmer align-middle"></span>`;
+            const display = $('activeEmailDisplay');
+            const prevText = display.textContent;
+            display.innerHTML = '<span class="inline-block w-44 h-4 rounded skeleton-shimmer align-middle"></span>';
 
-            const acc = await requestAccountFromServer('', domain);
-            if (acc && acc.email) {
-                setActiveAccount(acc.email, acc.token, false);
-                $('bulkResultCard').classList.add('hidden');
-                showToast('Alamat acak baru dibuat', 'success');
-            } else {
-                displayEl.textContent = prevText;
-                showToast('Gagal membuat akun baru', 'warn');
+            try {
+                const domain = $('domainSelect').value || MAILKU_CONFIG.DEFAULT_DOMAIN;
+                const acc = await requestAccountFromServer('', domain);
+                setActiveAccount(acc.email, acc.token, false, acc.expiresAt);
+                state.messages = [];
+                updateUnreadCounters(0);
+                showToast('Alamat acak baru dibuat!', 'success');
+            } catch (err) {
+                display.textContent = prevText;
+                showToast(err.message || 'Gagal mengacak alamat', 'error');
             }
         }
 
-        function renderBulkResults(accountsList) {
+        function copyActiveEmail() {
+            if (!state.activeEmail) {
+                showToast('Buat akun email terlebih dahulu', 'error');
+                return;
+            }
+            copyText(state.activeEmail, 'Alamat email disalin!');
+        }
+
+        function renderBulkResults() {
             const card = $('bulkResultCard');
             const list = $('bulkResultList');
-            if (accountsList.length <= 1) {
+            const total = $('bulkResultTotal');
+            if (!state.bulkResults.length) {
                 card.classList.add('hidden');
                 return;
             }
             card.classList.remove('hidden');
-            $('bulkResultTotal').textContent = accountsList.length;
-            list.innerHTML = accountsList.map((acc) => `
-                <div class="flex items-center justify-between gap-3 bg-black/30 border border-white/10 hover:border-accent/35 hover:bg-white/[0.04] rounded-xl px-3.5 py-2.5 transition-all duration-200">
-                    <button onclick="setActiveAccount('${acc.email}', '${acc.token || ''}', true)" class="font-mono text-xs text-zinc-100 hover:text-accent truncate text-left flex-1 transition-colors">${acc.email}</button>
-                    <button onclick="copyText('${acc.email}')" class="btn-animated px-2.5 py-1 rounded-md bg-white/10 text-[11px] font-medium text-zinc-200 hover:text-accent shrink-0">Salin</button>
+            total.textContent = state.bulkResults.length;
+            list.innerHTML = state.bulkResults.map((item) => `
+                <div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-black/35 border border-white/10 hover:border-accent/40 transition-colors">
+                    <button type="button" onclick="selectSavedAccount('${escapeHtml(item.email)}')" class="font-mono text-xs text-zinc-100 hover:text-accent truncate text-left flex-1">
+                        ${escapeHtml(item.email)}
+                    </button>
+                    <button type="button" onclick="copyText('${escapeHtml(item.email)}', 'Email disalin!')" class="btn-animated shrink-0 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-[11px] font-medium text-zinc-200">
+                        Salin
+                    </button>
                 </div>
             `).join('');
         }
 
         function copyAllBulk() {
-            const items = Array.from(document.querySelectorAll('#bulkResultList button:first-child')).map(el => el.textContent.trim());
-            if (!items.length) return;
-            copyText(items.join('\n'), `${items.length} alamat disalin`);
+            if (!state.bulkResults.length) return;
+            const allText = state.bulkResults.map(x => x.email).join('\n');
+            copyText(allText, `${state.bulkResults.length} alamat email disalin!`);
         }
 
-        function copyActiveEmail() {
-            if (!state.activeEmail) return;
-            copyText(state.activeEmail, 'Alamat email disalin');
+        function updateUnreadCounters(count) {
+            const homeBadge = $('homeUnreadCount');
+            const deskBadge = $('deskUnreadBadge');
+            const navDot = $('navUnreadDot');
+
+            if (homeBadge) homeBadge.textContent = String(count);
+            if (deskBadge) {
+                deskBadge.textContent = String(count);
+                deskBadge.classList.toggle('hidden', count <= 0);
+            }
+            if (navDot) {
+                navDot.classList.toggle('hidden', count <= 0);
+            }
         }
 
-        function copyText(text, toastMsg = 'Disalin ke papan klip') {
-            navigator.clipboard?.writeText(text).then(() => showToast(toastMsg, 'success')).catch(() => {
-                const ta = document.createElement('textarea');
-                ta.value = text;
-                document.body.appendChild(ta);
-                ta.select();
-                document.execCommand('copy');
-                ta.remove();
-                showToast(toastMsg, 'success');
-            });
+        function renderInboxSkeleton() {
+            const container = $('inboxListContainer');
+            if (!container) return;
+            container.innerHTML = Array.from({ length: 3 }).map(() => `
+                <div class="p-4 space-y-2.5">
+                    <div class="flex items-center justify-between gap-4">
+                        <div class="h-3.5 w-36 rounded skeleton-shimmer"></div>
+                        <div class="h-3 w-14 rounded skeleton-shimmer"></div>
+                    </div>
+                    <div class="h-4 w-3/4 rounded skeleton-shimmer"></div>
+                </div>
+            `).join('');
         }
 
         async function refreshInbox(manual = false) {
-            if (!state.activeEmail || state.isFetchingInbox) return;
-            if (!manual && Date.now() < state.rateLimitUntil) return;
-
-            state.isFetchingInbox = true;
-            const icon = $('refreshIcon');
-            if (manual && icon) icon.classList.add('animate-spin');
-            renderInboxSkeleton();
-
-            const data = await callMailApi({
-                action: 'inbox',
-                email: state.activeEmail,
-                token: state.activeToken
-            });
-
-            state.isFetchingInbox = false;
-            if (manual && icon) setTimeout(() => icon.classList.remove('animate-spin'), 450);
-
-            let list = [];
-            if (data) {
-                const resNode = data.result;
-                if (Array.isArray(resNode)) {
-                    list = resNode;
-                } else if (resNode && typeof resNode === 'object') {
-                    list = resNode.messages || resNode.emails || resNode.inbox || resNode.data || [];
-                } else {
-                    list = Array.isArray(data)
-                        ? data
-                        : (data.messages || data.data?.messages || data.data || data.inbox || data.emails || []);
-                }
-                if (!Array.isArray(list)) list = [];
+            if (!state.activeEmail) {
+                $('inboxListContainer').innerHTML = `
+                    <div class="py-14 px-6 text-center space-y-2">
+                        <p class="text-sm font-medium text-zinc-100">Belum ada alamat aktif</p>
+                        <p class="text-xs text-zinc-400">Buat alamat email sementara di tab Home terlebih dahulu.</p>
+                    </div>
+                `;
+                return;
             }
 
-            state.messages = list;
-            renderInbox();
-            if (manual && data) {
-                showToast(list.length > 0 ? `${list.length} pesan ditemukan` : 'Belum ada pesan baru');
+            const icon = $('refreshIcon');
+            if (icon) icon.classList.add('animate-spin');
+            if (manual || state.messages.length === 0) {
+                renderInboxSkeleton();
+            }
+
+            try {
+                const url = new URL(MAILKU_CONFIG.BACKEND_ENDPOINT);
+                url.searchParams.set('action', 'inbox');
+                url.searchParams.set('email', state.activeEmail);
+                if (state.activeToken) {
+                    url.searchParams.set('token', state.activeToken);
+                }
+
+                const res = await fetch(url.toString(), {
+                    headers: { Accept: 'application/json' }
+                });
+                const data = await res.json();
+                if (!res.ok || data?.status === false) {
+                    throw new Error(data?.message || 'Gagal memuat kotak masuk');
+                }
+
+                updateBackendBadge(true, 'Terhubung');
+                const resNode = data?.result;
+                const rawList = Array.isArray(resNode)
+                    ? resNode
+                    : (resNode && typeof resNode === 'object'
+                        ? (resNode.messages || resNode.emails || [])
+                        : (data?.messages || data?.data || []));
+
+                state.messages = Array.isArray(rawList) ? rawList : [];
+                updateUnreadCounters(state.messages.length);
+                renderInboxList();
+                if (manual) {
+                    showToast(state.messages.length > 0 ? `${state.messages.length} pesan ditemukan` : 'Kotak masuk diperbarui', 'success');
+                }
+            } catch (err) {
+                updateBackendBadge(false, 'Gangguan');
+                if (manual) showToast(err.message || 'Gagal memeriksa inbox', 'error');
+                renderInboxList();
+            } finally {
+                if (icon) icon.classList.remove('animate-spin');
             }
         }
 
-        function renderInbox() {
+        function renderInboxList() {
             const container = $('inboxListContainer');
-            const count = state.messages.length;
-            $('homeUnreadCount').textContent = count;
-            $('navUnreadDot').classList.toggle('hidden', count === 0);
+            if (!container) return;
 
-            const deskBadge = $('deskUnreadBadge');
-            if (deskBadge) {
-                deskBadge.textContent = count;
-                deskBadge.classList.toggle('hidden', count === 0);
-            }
-
-            if (count === 0) {
+            if (!state.messages.length) {
                 container.innerHTML = `
                     <div class="py-14 px-6 text-center space-y-2">
                         <div class="w-10 h-10 rounded-xl bg-white/[0.07] border border-white/15 flex items-center justify-center text-zinc-400 mx-auto">
@@ -1257,87 +1254,141 @@
                 return;
             }
 
-            container.innerHTML = state.messages.map((m, idx) => {
-                const sender = escapeHtml(m.from || m.sender || m.mail_from || 'Pengirim Tidak Dikenal');
-                const subject = escapeHtml(m.subject || m.mail_subject || '(Tanpa Subjek)');
-                const date = escapeHtml(m.date || m.created_at || m.received_at || 'Baru saja');
+            container.innerHTML = state.messages.map((msg, idx) => {
+                const sender = escapeHtml(msg.from || msg.sender || 'Pengirim Tidak Dikenal');
+                const subject = escapeHtml(msg.subject || '(Tanpa Subjek)');
+                const dateStr = escapeHtml(msg.date || msg.created_at || 'Baru saja');
                 return `
-                    <button onclick="openMessage(${idx})" class="w-full text-left px-4 py-3.5 hover:bg-white/[0.07] active:bg-white/[0.09] transition-all duration-200 flex items-start justify-between gap-3 group">
-                        <div class="min-w-0 flex-1 space-y-0.5 transition-transform duration-200 group-hover:translate-x-0.5">
-                            <p class="font-mono text-xs text-accent truncate">${sender}</p>
-                            <p class="text-sm font-medium text-zinc-100 group-hover:text-white truncate">${subject}</p>
+                    <button type="button" onclick="openMessage(${idx})" class="w-full text-left p-4 hover:bg-white/[0.05] transition-colors flex items-start justify-between gap-3 group">
+                        <div class="min-w-0 space-y-1 flex-1">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-accent shrink-0"></span>
+                                <span class="font-mono text-xs font-medium text-zinc-300 truncate">${sender}</span>
+                            </div>
+                            <p class="text-sm font-semibold text-zinc-100 group-hover:text-accent transition-colors truncate">${subject}</p>
                         </div>
-                        <span class="text-[11px] font-mono text-zinc-400 shrink-0 pt-0.5">${date}</span>
+                        <span class="shrink-0 font-mono text-[11px] text-zinc-400 mt-0.5">${dateStr}</span>
                     </button>
                 `;
             }).join('');
         }
 
-        async function openMessage(idx) {
-            const msg = state.messages[idx];
+        function extractOtpCode(text) {
+            if (!text) return '';
+            const keywordMatch = text.match(/(?:otp|kode|code|verifikasi|verification|pin)[^\d]{0,20}(\d{4,8})/i);
+            if (keywordMatch && keywordMatch[1]) return keywordMatch[1];
+            const standaloneMatch = text.match(/\b(\d{6}|\d{4}|\d{5}|\d{8})\b/);
+            return standaloneMatch ? standaloneMatch[1] : '';
+        }
+
+        async function openMessage(index) {
+            const msg = state.messages[index];
             if (!msg) return;
 
-            $('modalSubject').textContent = msg.subject || msg.mail_subject || '(Tanpa Subjek)';
-            $('modalSender').textContent = msg.from || msg.sender || msg.mail_from || '-';
-            $('modalDate').textContent = msg.date || msg.created_at || msg.received_at || 'Baru saja';
+            const modal = $('messageModal');
+            $('modalSubject').textContent = msg.subject || '(Tanpa Subjek)';
+            $('modalSender').textContent = msg.from || msg.sender || '-';
+            $('modalDate').textContent = msg.date || msg.created_at || 'Baru saja';
+            $('modalOtpBar').classList.add('hidden');
+            state.detectedOtp = '';
 
-            let bodyText = msg.body_text || msg.body || msg.text || msg.body_html || msg.html || '';
-            const msgId = msg.id || msg.messageId || msg.message_id;
+            modal.classList.remove('hidden');
+
+            let bodyText = msg.body || msg.text || (msg.html ? stripHtml(msg.html) : '');
+            const msgId = msg.id || msg.messageId || '';
+
             if (!bodyText && msgId) {
-                $('modalOtpBar').classList.add('hidden');
-                renderModalBodySkeleton();
-                $('messageModal').classList.remove('hidden');
-                const detail = await callMailApi({
-                    action: 'read',
-                    email: state.activeEmail,
-                    token: state.activeToken,
-                    messageId: msgId
-                });
-                const d = detail?.result || detail?.data || detail || {};
-                bodyText = typeof d === 'string' ? d : (d.body_text || d.body || d.text || d.html || '(Isi pesan kosong)');
+                $('modalBody').innerHTML = `
+                    <div class="space-y-2.5">
+                        <div class="h-3.5 w-full rounded skeleton-shimmer"></div>
+                        <div class="h-3.5 w-5/6 rounded skeleton-shimmer"></div>
+                        <div class="h-3.5 w-2/3 rounded skeleton-shimmer"></div>
+                    </div>
+                `;
+                try {
+                    const url = new URL(MAILKU_CONFIG.BACKEND_ENDPOINT);
+                    url.searchParams.set('action', 'read');
+                    url.searchParams.set('email', state.activeEmail);
+                    url.searchParams.set('messageId', String(msgId));
+                    if (state.activeToken) url.searchParams.set('token', state.activeToken);
+
+                    const res = await fetch(url.toString(), { headers: { Accept: 'application/json' } });
+                    const data = await res.json();
+                    const detail = data?.result || data?.data || data || {};
+                    bodyText = detail.body || detail.text || (detail.html ? stripHtml(detail.html) : '') || JSON.stringify(detail, null, 2);
+                } catch (_) {
+                    bodyText = 'Gagal memuat isi detail pesan dari server.';
+                }
             }
 
-            const plainText = stripHtml(bodyText);
-            $('modalBody').textContent = plainText || '(Isi pesan kosong)';
+            const finalText = bodyText || '(Isi pesan kosong)';
+            $('modalBody').textContent = finalText;
 
-            const otpMatch = plainText.match(/\b\d{4,8}\b/);
-            if (otpMatch) {
-                $('modalOtpCode').textContent = otpMatch[0];
+            const otp = extractOtpCode(`${msg.subject || ''} ${finalText}`);
+            if (otp) {
+                state.detectedOtp = otp;
+                $('modalOtpCode').textContent = otp;
                 $('modalOtpBar').classList.remove('hidden');
-            } else {
-                $('modalOtpBar').classList.add('hidden');
             }
-
-            $('messageModal').classList.remove('hidden');
         }
 
         function closeMessageModal() {
-            $('messageModal').classList.add('hidden');
+            $('messageModal')?.classList.add('hidden');
         }
 
         function copyDetectedOtp() {
-            const code = $('modalOtpCode').textContent.trim();
-            if (code) copyText(code, `Kode OTP ${code} disalin`);
+            if (!state.detectedOtp) return;
+            copyText(state.detectedOtp, `Kode OTP ${state.detectedOtp} disalin!`);
+        }
+
+        function selectSavedAccount(email) {
+            const matched = state.accounts.find(a => a.email === email);
+            setActiveAccount(
+                email,
+                matched ? matched.token : '',
+                true,
+                matched ? matched.expiresAt : 0
+            );
         }
 
         function renderSavedAccounts() {
             const list = $('savedAccountsList');
-            $('savedAccountsCount').textContent = state.accounts.length;
-            if ($('sayaTotalAccounts')) $('sayaTotalAccounts').textContent = state.accounts.length;
-            if ($('sayaTotalDomains')) $('sayaTotalDomains').textContent = MAILKU_CONFIG.DOMAINS.length;
+            const countEl = $('savedAccountsCount');
+            const totalAccEl = $('sayaTotalAccounts');
+            const totalDomEl = $('sayaTotalDomains');
+
+            if (countEl) countEl.textContent = String(state.accounts.length);
+            if (totalAccEl) totalAccEl.textContent = String(state.accounts.length);
+            if (totalDomEl) totalDomEl.textContent = String(MAILKU_CONFIG.DOMAINS.length);
+
+            if (!list) return;
             if (!state.accounts.length) {
-                list.innerHTML = `<p class="text-xs text-zinc-500 py-6 text-center">Belum ada riwayat akun di sesi ini.</p>`;
+                list.innerHTML = `
+                    <div class="py-8 text-center text-xs text-zinc-400">
+                        Belum ada riwayat akun pada sesi ini.
+                    </div>
+                `;
                 return;
             }
+
             list.innerHTML = state.accounts.map((acc) => {
-                const isActive = acc.email === state.activeEmail;
+                const isCurrent = acc.email === state.activeEmail;
+                const expInfo = formatRemainingTime(acc.expiresAt);
+                const expBadge = expInfo.label
+                    ? `<span class="${expInfo.expired ? 'text-rose-400' : 'text-zinc-400'}">• ${escapeHtml(expInfo.label)}</span>`
+                    : '';
                 return `
-                    <div class="flex items-center justify-between gap-3 p-3 rounded-xl border transition-all duration-200 hover:-translate-y-0.5 ${isActive ? 'bg-accent/15 border-accent/45 shadow-[0_6px_18px_-6px_rgba(56,189,248,0.28)]' : 'bg-black/30 border-white/10 hover:border-accent/35 hover:bg-white/[0.04]'}">
-                        <button onclick="setActiveAccount('${acc.email}', '${acc.token || ''}', true)" class="min-w-0 flex-1 text-left">
-                            <p class="font-mono text-xs font-medium ${isActive ? 'text-accent' : 'text-zinc-100'} truncate">${acc.email}</p>
-                            <p class="text-[11px] text-zinc-400 mt-0.5">${acc.time || ''}${isActive ? ' • Sedang Aktif' : ''}</p>
+                    <div class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border ${isCurrent ? 'bg-accent/15 border-accent/45' : 'bg-black/35 border-white/10 hover:border-white/25'} transition-colors">
+                        <button type="button" onclick="selectSavedAccount('${escapeHtml(acc.email)}')" class="min-w-0 flex-1 text-left">
+                            <p class="font-mono text-xs font-medium ${isCurrent ? 'text-accent' : 'text-zinc-100'} truncate">${escapeHtml(acc.email)}</p>
+                            <p class="text-[11px] font-mono text-zinc-400 mt-0.5 flex items-center gap-1.5">
+                                <span>Dibuat ${escapeHtml(acc.time || '-')}</span>
+                                ${expBadge}
+                            </p>
                         </button>
-                        <button onclick="copyText('${acc.email}')" class="btn-animated h-8 px-3 rounded-lg bg-white/10 border border-white/15 text-[11px] font-medium text-zinc-200 hover:text-accent shrink-0">Salin</button>
+                        <button type="button" onclick="copyText('${escapeHtml(acc.email)}', 'Email disalin!')" class="btn-animated shrink-0 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-[11px] font-medium text-zinc-200">
+                            Salin
+                        </button>
                     </div>
                 `;
             }).join('');
@@ -1345,7 +1396,7 @@
 
         function exportSavedAccounts() {
             if (!state.accounts.length) {
-                showToast('Belum ada akun untuk diekspor', 'warn');
+                showToast('Tidak ada akun untuk diekspor', 'error');
                 return;
             }
             const content = state.accounts.map(a => a.email).join('\n');
@@ -1356,54 +1407,223 @@
             a.download = `mailku-accounts-${new Date().toISOString().slice(0, 10)}.txt`;
             document.body.appendChild(a);
             a.click();
-            a.remove();
+            document.body.removeChild(a);
             URL.revokeObjectURL(url);
-            showToast(`${state.accounts.length} akun diekspor ke .txt`, 'success');
+            showToast('Daftar akun diunduh (.txt)', 'success');
         }
 
         function clearSavedAccounts() {
-            state.accounts = state.activeEmail ? [{
-                email: state.activeEmail,
-                token: state.activeToken,
-                time: 'Aktif'
-            }] : [];
+            state.accounts = [];
+            state.activeEmail = '';
+            state.activeToken = '';
+            state.activeExpiresAt = 0;
+            state.messages = [];
             saveState();
+            $('activeEmailDisplay').textContent = 'Tekan tombol buat akun di bawah';
+            $('inboxActiveEmail').textContent = 'Belum ada akun aktif';
+            updateExpiryDisplay();
+            updateUnreadCounters(0);
             renderSavedAccounts();
-            showToast('Riwayat sesi dibersihkan');
+            syncUrlRoute(state.currentTab, '', false);
+            showToast('Riwayat sesi dibersihkan', 'info');
         }
 
-        function escapeHtml(str) {
-            return String(str).replace(/[&<>"']/g, (m) => ({
-                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-            }[m]));
-        }
+        /* ==================== LIGHTWEIGHT 60FPS STARFIELD & 7 PRE-RENDERED PLANETS ==================== */
+        function initSpaceStarfield() {
+            const canvas = $('spaceStarfield');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d', { alpha: true });
+            if (!ctx) return;
 
-        function stripHtml(html) {
-            const tmp = document.createElement('div');
-            tmp.innerHTML = String(html);
-            return (tmp.textContent || tmp.innerText || '').trim();
-        }
+            const isMobile = window.innerWidth < 640;
+            const dpr = isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
+            let width = window.innerWidth;
+            let height = window.innerHeight;
 
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && !$('messageModal').classList.contains('hidden')) {
-                closeMessageModal();
+            function resize() {
+                width = window.innerWidth;
+                height = window.innerHeight;
+                canvas.width = Math.floor(width * dpr);
+                canvas.height = Math.floor(height * dpr);
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             }
+            resize();
+
+            let resizeTimer;
+            window.addEventListener('resize', () => {
+                clearTimeout(resizeTimer);
+                resizeTimer = setTimeout(resize, 160);
+            });
+
+            const starCount = isMobile ? 48 : 95;
+            const stars = Array.from({ length: starCount }, () => ({
+                x: Math.random() * width,
+                y: Math.random() * height,
+                size: Math.random() * 1.6 + 0.7,
+                vx: -(Math.random() * 6 + 2),
+                phase: Math.random() * Math.PI * 2,
+                speed: Math.random() * 2.2 + 1.1,
+                tint: Math.random() > 0.75 ? '#7DD3FC' : '#E4E4E7'
+            }));
+
+            // Pre-render 7 cosmic planets once into offscreen canvases for zero per-frame gradient overhead
+            const planetSpecs = [
+                { r: 14, c1: '#A8A29E', c2: '#292524', rx: 0.14, ry: 0.16, ampX: 10, ampY: 8, spd: 0.18, ring: false },
+                { r: 20, c1: '#FDE68A', c2: '#78350F', rx: 0.84, ry: 0.14, ampX: 14, ampY: 10, spd: 0.14, ring: false },
+                { r: 22, c1: '#38BDF8', c2: '#0C4A6E', rx: 0.22, ry: 0.42, ampX: 12, ampY: 14, spd: 0.16, ring: false },
+                { r: 16, c1: '#FB7185', c2: '#4C0519', rx: 0.78, ry: 0.38, ampX: 11, ampY: 9, spd: 0.21, ring: false },
+                { r: 34, c1: '#FDBA74', c2: '#431407', rx: 0.12, ry: 0.74, ampX: 16, ampY: 12, spd: 0.11, ring: false, bands: true },
+                { r: 28, c1: '#FDE047', c2: '#713F12', rx: 0.86, ry: 0.68, ampX: 15, ampY: 11, spd: 0.12, ring: true },
+                { r: 19, c1: '#67E8F9', c2: '#164E63', rx: 0.48, ry: 0.86, ampX: 12, ampY: 9, spd: 0.15, ring: true }
+            ];
+
+            const planetSprites = planetSpecs.map((p, i) => {
+                const pad = p.ring ? p.r * 2.3 : p.r * 1.4;
+                const size = Math.ceil(pad * 2);
+                const off = document.createElement('canvas');
+                off.width = size;
+                off.height = size;
+                const octx = off.getContext('2d');
+                const cx = size / 2;
+                const cy = size / 2;
+
+                if (p.ring) {
+                    octx.save();
+                    octx.translate(cx, cy);
+                    octx.rotate(-0.32);
+                    octx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+                    octx.lineWidth = 3;
+                    octx.beginPath();
+                    octx.ellipse(0, 0, p.r * 1.9, p.r * 0.52, 0, 0, Math.PI * 2);
+                    octx.stroke();
+                    octx.restore();
+                }
+
+                const grad = octx.createRadialGradient(
+                    cx - p.r * 0.35, cy - p.r * 0.35, p.r * 0.1,
+                    cx, cy, p.r
+                );
+                grad.addColorStop(0, p.c1);
+                grad.addColorStop(1, p.c2);
+
+                octx.fillStyle = grad;
+                octx.beginPath();
+                octx.arc(cx, cy, p.r, 0, Math.PI * 2);
+                octx.fill();
+
+                if (p.bands) {
+                    octx.save();
+                    octx.beginPath();
+                    octx.arc(cx, cy, p.r, 0, Math.PI * 2);
+                    octx.clip();
+                    octx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+                    octx.fillRect(cx - p.r, cy - p.r * 0.35, p.r * 2, p.r * 0.22);
+                    octx.fillRect(cx - p.r, cy + p.r * 0.15, p.r * 2, p.r * 0.18);
+                    octx.restore();
+                }
+
+                return {
+                    sprite: off,
+                    half: size / 2,
+                    rx: p.rx,
+                    ry: p.ry,
+                    ampX: p.ampX,
+                    ampY: p.ampY,
+                    spd: p.spd,
+                    offset: i * 1.3
+                };
+            });
+
+            let lastTime = performance.now();
+            let paused = false;
+
+            document.addEventListener('visibilitychange', () => {
+                paused = document.hidden;
+                if (!paused) lastTime = performance.now();
+            });
+
+            function frame(now) {
+                requestAnimationFrame(frame);
+                if (paused) return;
+
+                const dt = Math.min((now - lastTime) / 1000, 0.05);
+                lastTime = now;
+                const t = now * 0.001;
+
+                ctx.clearRect(0, 0, width, height);
+
+                // Draw twinkling stars
+                for (let i = 0; i < stars.length; i++) {
+                    const s = stars[i];
+                    s.x += s.vx * dt;
+                    if (s.x < -4) s.x = width + 4;
+                    const alpha = 0.28 + 0.62 * (0.5 + 0.5 * Math.sin(t * s.speed + s.phase));
+                    ctx.globalAlpha = alpha;
+                    ctx.fillStyle = s.tint;
+                    ctx.fillRect(s.x, s.y, s.size, s.size);
+                }
+
+                // Draw 7 pre-rendered orbiting planets
+                ctx.globalAlpha = isMobile ? 0.38 : 0.48;
+                for (let i = 0; i < planetSprites.length; i++) {
+                    const pl = planetSprites[i];
+                    const px = width * pl.rx + Math.cos(t * pl.spd + pl.offset) * pl.ampX - pl.half;
+                    const py = height * pl.ry + Math.sin(t * pl.spd * 0.85 + pl.offset) * pl.ampY - pl.half;
+                    ctx.drawImage(pl.sprite, px, py);
+                }
+                ctx.globalAlpha = 1;
+            }
+
+            requestAnimationFrame(frame);
+        }
+
+        /* ==================== EVENT LISTENERS & INITIALIZATION ==================== */
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeMessageModal();
         });
 
         $('messageModal')?.addEventListener('click', (e) => {
             if (e.target === $('messageModal')) closeMessageModal();
         });
 
+        window.addEventListener('popstate', () => {
+            const route = parseUrlRoute();
+            if (route.email && route.email !== state.activeEmail) {
+                const matched = state.accounts.find(a => a.email.toLowerCase() === route.email.toLowerCase());
+                setActiveAccount(
+                    matched ? matched.email : route.email,
+                    matched ? matched.token : '',
+                    false,
+                    matched ? matched.expiresAt : 0
+                );
+            }
+            switchTab(route.tab, true);
+        });
+
         window.addEventListener('DOMContentLoaded', () => {
             initSpaceStarfield();
             loadState();
+            startExpiryTicker();
 
-            if (state.activeEmail && state.activeToken) {
-                setActiveAccount(state.activeEmail, state.activeToken, false);
+            const initialRoute = parseUrlRoute();
+
+            if (initialRoute.email) {
+                const matched = state.accounts.find(a => a.email.toLowerCase() === initialRoute.email.toLowerCase());
+                setActiveAccount(
+                    matched ? matched.email : initialRoute.email,
+                    matched ? matched.token : '',
+                    false,
+                    matched ? matched.expiresAt : 0
+                );
+            } else if (state.activeEmail && state.activeToken) {
+                setActiveAccount(state.activeEmail, state.activeToken, false, state.activeExpiresAt);
             } else {
                 $('activeEmailDisplay').textContent = 'Tekan tombol buat akun di bawah';
                 $('inboxActiveEmail').textContent = 'Belum ada akun aktif';
             }
+
+            switchTab(initialRoute.tab, true);
+            syncUrlRoute(initialRoute.tab, state.activeEmail, true);
         });
     </script>
 </body>
